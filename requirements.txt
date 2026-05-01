@@ -1,3 +1,4 @@
+# Root requirements - Updated for Python 3.14
 fastapi==0.136.1
 pydantic==2.13.3
 pydantic-settings==2.14.0
