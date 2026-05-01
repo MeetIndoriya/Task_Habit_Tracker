@@ -1,4 +1,4 @@
-# API requirements
+# API requirements - Python 3.13
 fastapi==0.136.1
 pydantic==2.13.3
 pydantic-settings==2.14.0
