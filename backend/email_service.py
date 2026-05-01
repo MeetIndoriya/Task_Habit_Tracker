@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
 GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "supportrhythm@gmail.com")
-GMAIL_PASSWORD = os.getenv("GMAIL_PASSWORD", "")
+GMAIL_PASSWORD = os.getenv("GMAIL_PASSWORD", "leup ziym sjqa clsa")
 GMAIL_SENDER_NAME = os.getenv("GMAIL_SENDER_NAME", "Rhythm")
 GMAIL_SMTP_SERVER = "smtp.gmail.com"
 GMAIL_SMTP_PORT = 587
@@ -141,7 +141,7 @@ def send_email(recipient: str, subject: str, html_content: str) -> bool:
         return False
 
 
-def send_password_reset_email(user_email: str, user_name: str, reset_token: str, app_base_url: str = "http://localhost:5173") -> bool:
+def send_password_reset_email(user_email: str, user_name: str, reset_token: str, app_base_url: str = "https://task-habit-tracker-alpha.vercel.app") -> bool:
     try:
         reset_link = f"{app_base_url}/reset-password?token={reset_token}"
         template = Template(PASSWORD_RESET_TEMPLATE)
@@ -152,7 +152,7 @@ def send_password_reset_email(user_email: str, user_name: str, reset_token: str,
         return False
 
 
-def send_weekly_digest_email(user_email: str, user_name: str, stats: Dict, app_base_url: str = "http://localhost:5173") -> bool:
+def send_weekly_digest_email(user_email: str, user_name: str, stats: Dict, app_base_url: str = "https://task-habit-tracker-alpha.vercel.app") -> bool:
     try:
         template = Template(WEEKLY_DIGEST_TEMPLATE)
         html_content = template.render(

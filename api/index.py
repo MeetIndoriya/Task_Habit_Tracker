@@ -1,6 +1,6 @@
 """
-Vercel Serverless Function - Proxy backend requests to FastAPI
-This file serves as the entry point for Vercel's serverless backend.
+Vercel Serverless Function - Entry point for FastAPI backend.
+On Vercel, environment variables come from the dashboard (not .env files).
 """
 import sys
 import os
@@ -10,9 +10,12 @@ from pathlib import Path
 backend_path = Path(__file__).parent.parent / 'backend'
 sys.path.insert(0, str(backend_path))
 
-# Load environment variables
+# Load .env file ONLY if it exists (local dev). On Vercel, env vars come
+# from the project dashboard, so the file won't exist — and that's fine.
 from dotenv import load_dotenv
-load_dotenv(Path(__file__).parent.parent / 'backend' / '.env')
+env_path = backend_path / '.env'
+if env_path.exists():
+    load_dotenv(env_path)
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -35,7 +38,7 @@ app = FastAPI(
 )
 
 # Configure CORS
-origins = os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")
+origins = os.getenv("CORS_ORIGINS", "https://task-habit-tracker-alpha.vercel.app").split(",")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in origins],
@@ -43,6 +46,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Security headers
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    if request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
 
 # Include routers
 app.include_router(auth_router, tags=["auth"])
@@ -57,7 +71,14 @@ async def health():
     return {
         "status": "ok" if db_ok else "degraded",
         "database": "connected" if db_ok else "unreachable",
+        "version": "1.0.0",
     }
+
+# Root API endpoint (prevents 403 on /api/)
+@app.get("/api")
+@app.get("/api/")
+async def api_root():
+    return {"message": "Rhythm Habit Tracker API", "docs": "/api/docs"}
 
 # Global error handler
 @app.exception_handler(Exception)
@@ -67,5 +88,6 @@ async def global_handler(request: Request, exc: Exception):
         content={"detail": f"Internal server error: {str(exc)}"},
     )
 
-# Vercel serverless handler
+# Vercel serverless handler — Mangum wraps ASGI for AWS Lambda / Vercel
+# Vercel's Python runtime expects the app object directly
 handler = app
