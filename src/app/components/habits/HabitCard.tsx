@@ -1,0 +1,207 @@
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { format } from 'date-fns';
+import { Check, MoreHorizontal, Edit2, Trash2, TrendingUp, Flame } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { StreakBadge } from '../common/StreakBadge';
+import { getIconComponent } from '../../data/iconLibrary';
+import type { Habit } from '../../types';
+
+interface HabitCardProps {
+  habit: Habit;
+  onEdit: (habit: Habit) => void;
+  onViewDetail: (habit: Habit) => void;
+  compact?: boolean;
+}
+
+export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: HabitCardProps) {
+  const { toggleCompletion, isCompletedOnDate, getCompletionRateForRange, deleteHabit } = useApp();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [justCompleted, setJustCompleted] = useState(false);
+
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const isCompleted = isCompletedOnDate(habit, today);
+  const rate7 = getCompletionRateForRange(habit, 7);
+  const IconComp = getIconComponent(habit.icon);
+
+  const handleToggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!isCompleted) {
+      setJustCompleted(true);
+      setTimeout(() => setJustCompleted(false), 600);
+    }
+    toggleCompletion(habit.id);
+  };
+
+  const scheduleLabel = () => {
+    if (habit.schedule.type === 'daily') return 'Every day';
+    if (habit.schedule.type === 'weekly') {
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      return habit.schedule.days?.map(d => days[d]).join(', ') || 'Weekly';
+    }
+    return 'Custom';
+  };
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      whileHover={{ y: -2 }}
+      transition={{ duration: 0.2 }}
+      className="relative rounded-2xl cursor-pointer group overflow-hidden"
+      style={{
+        background: 'rgba(255,255,255,0.03)',
+        border: `1px solid ${isCompleted ? habit.color + '40' : 'rgba(255,255,255,0.07)'}`,
+        backdropFilter: 'blur(12px)',
+      }}
+      onClick={() => onViewDetail(habit)}
+    >
+      {/* Gradient top border */}
+      <div
+        className="absolute top-0 left-0 right-0 h-0.5 rounded-t-2xl"
+        style={{ background: `linear-gradient(90deg, ${habit.color}, transparent)` }}
+      />
+
+      {/* Completion shimmer */}
+      <AnimatePresence>
+        {justCompleted && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 rounded-2xl pointer-events-none"
+            style={{ background: `radial-gradient(circle at center, ${habit.color}20, transparent 70%)` }}
+          />
+        )}
+      </AnimatePresence>
+
+      <div className={compact ? 'p-4' : 'p-5'}>
+        <div className="flex items-start gap-4">
+          {/* Icon */}
+          <div
+            className="flex-shrink-0 rounded-xl flex items-center justify-center"
+            style={{
+              width: compact ? 40 : 48,
+              height: compact ? 40 : 48,
+              background: `${habit.color}20`,
+              border: `1px solid ${habit.color}40`,
+            }}
+          >
+            {IconComp && <IconComp size={compact ? 18 : 22} style={{ color: habit.color }} />}
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between">
+              <h3 className="text-white font-semibold truncate" style={{ fontSize: compact ? '0.875rem' : '1rem' }}>
+                {habit.name}
+              </h3>
+              <div className="flex items-center gap-2 ml-2">
+                {/* 3-dot menu */}
+                <div className="relative">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-lg hover:bg-white/10"
+                  >
+                    <MoreHorizontal size={16} className="text-white/50" />
+                  </button>
+                  <AnimatePresence>
+                    {menuOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.9, y: -5 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        className="absolute right-0 top-8 z-50 rounded-xl overflow-hidden shadow-xl min-w-[140px]"
+                        style={{ background: '#1a1a3e', border: '1px solid rgba(255,255,255,0.1)' }}
+                        onClick={e => e.stopPropagation()}
+                      >
+                        <button
+                          onClick={() => { onEdit(habit); setMenuOpen(false); }}
+                          className="flex items-center gap-3 w-full px-4 py-2.5 hover:bg-white/10 text-white/80 text-sm transition-colors"
+                        >
+                          <Edit2 size={14} /> Edit
+                        </button>
+                        <button
+                          onClick={() => { deleteHabit(habit.id); setMenuOpen(false); }}
+                          className="flex items-center gap-3 w-full px-4 py-2.5 hover:bg-red-500/20 text-red-400 text-sm transition-colors"
+                        >
+                          <Trash2 size={14} /> Delete
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Complete toggle */}
+                <motion.button
+                  whileTap={{ scale: 0.9 }}
+                  onClick={handleToggle}
+                  className="rounded-full flex items-center justify-center transition-all"
+                  style={{
+                    width: 32,
+                    height: 32,
+                    background: isCompleted ? habit.color : 'rgba(255,255,255,0.06)',
+                    border: `2px solid ${isCompleted ? habit.color : 'rgba(255,255,255,0.15)'}`,
+                  }}
+                >
+                  <AnimatePresence mode="wait">
+                    {isCompleted ? (
+                      <motion.div
+                        key="check"
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        exit={{ scale: 0 }}
+                      >
+                        <Check size={14} className="text-white" strokeWidth={3} />
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="empty"
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        exit={{ scale: 0 }}
+                        className="w-2 h-2 rounded-full"
+                        style={{ background: 'rgba(255,255,255,0.3)' }}
+                      />
+                    )}
+                  </AnimatePresence>
+                </motion.button>
+              </div>
+            </div>
+
+            {!compact && habit.description && (
+              <p className="text-white/40 text-xs mt-1 truncate">{habit.description}</p>
+            )}
+
+            <div className="flex items-center justify-between mt-3">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  <Flame size={12} style={{ color: '#f97316' }} />
+                  <span className="text-xs font-semibold" style={{ color: '#fb923c' }}>{habit.streak}d</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <TrendingUp size={12} className="text-white/40" />
+                  <span className="text-xs text-white/40">{rate7}%</span>
+                </div>
+              </div>
+              <span className="text-[10px] text-white/30">{scheduleLabel()}</span>
+            </div>
+
+            {/* Progress bar */}
+            <div className="mt-3 rounded-full overflow-hidden" style={{ height: 3, background: 'rgba(255,255,255,0.06)' }}>
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${rate7}%` }}
+                transition={{ duration: 1, ease: 'easeOut' }}
+                className="h-full rounded-full"
+                style={{ background: `linear-gradient(90deg, ${habit.color}80, ${habit.color})` }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}

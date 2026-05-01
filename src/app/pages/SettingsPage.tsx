@@ -1,0 +1,278 @@
+import { useState } from 'react';
+import { motion } from 'motion/react';
+import {
+  Bell, Shield, LogOut, ChevronRight,
+  Check, Sparkles, Mail, Camera, User, HelpCircle, MessageSquare
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { useNavigate } from 'react-router';
+import { TutorialModal } from '../components/common/TutorialModal';
+import { DigestSettingsPanel } from '../components/common/DigestSettingsPanel';
+import { toast } from 'sonner';
+
+const ACCENT_COLORS = [
+  { name: 'Violet', value: '#7c3aed' },
+  { name: 'Indigo', value: '#4f46e5' },
+  { name: 'Cyan', value: '#06b6d4' },
+  { name: 'Emerald', value: '#10b981' },
+  { name: 'Rose', value: '#f43f5e' },
+  { name: 'Amber', value: '#f59e0b' },
+];
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-6">
+      <h3 className="text-white/40 text-xs uppercase tracking-widest mb-3 px-1">{title}</h3>
+      <div className="rounded-2xl overflow-hidden" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SettingRow({ icon: Icon, label, desc, children, color = '#7c3aed' }: {
+  icon: any; label: string; desc?: string; children?: React.ReactNode; color?: string;
+}) {
+  return (
+    <div className="flex items-center gap-4 px-5 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
+      <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: `${color}20` }}>
+        <Icon size={16} style={{ color }} />
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-white text-sm">{label}</p>
+        {desc && <p className="text-white/40 text-xs mt-0.5">{desc}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Toggle({ enabled, onChange, color = '#7c3aed' }: { enabled: boolean; onChange: () => void; color?: string }) {
+  return (
+    <button
+      onClick={onChange}
+      className="relative w-11 h-6 rounded-full transition-all flex-shrink-0"
+      style={{ background: enabled ? color : 'rgba(255,255,255,0.1)' }}
+    >
+      <motion.div
+        animate={{ x: enabled ? 20 : 2 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+        className="absolute top-1 w-4 h-4 rounded-full bg-white shadow"
+      />
+    </button>
+  );
+}
+
+export default function SettingsPage() {
+  const { user, logout, updateUser, habits, isFirstLogin, accentColor, setAccentColor } = useApp();
+  const navigate = useNavigate();
+  const [notifications, setNotifications] = useState(user?.notifications ?? true);
+  const [streakAlerts, setStreakAlerts] = useState(true);
+  const [editingName, setEditingName] = useState(false);
+  const [nameValue, setNameValue] = useState(user?.name || '');
+  const [showTutorial, setShowTutorial] = useState(false);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  const handleSaveName = () => {
+    if (nameValue.trim()) {
+      updateUser({ name: nameValue.trim() });
+    }
+    setEditingName(false);
+  };
+
+  const handleNotificationsToggle = () => {
+    const newVal = !notifications;
+    setNotifications(newVal);
+    updateUser({ notifications: newVal });
+    if (newVal) toast.success("Push notifications enabled!");
+    else toast.info("Push notifications disabled.");
+  };
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        updateUser({ avatar: reader.result as string });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Stats
+  const totalHabits = habits.length;
+  const completedDatesAll = habits.reduce((sum, h) => sum + h.completedDates.length, 0);
+  const longestStreak = habits.length > 0 ? Math.max(...habits.map(h => h.longestStreak || 0)) : 0;
+
+  return (
+    <div className="p-6 md:p-8 max-w-2xl mx-auto">
+      {/* Tutorial re-trigger */}
+      {showTutorial && <TutorialModal isOpen={true} onClose={() => setShowTutorial(false)} />}
+
+      <div className="mb-8">
+        <h1 className="text-white font-bold" style={{ fontSize: '1.75rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Settings</h1>
+        <p className="text-white/40 text-sm mt-1">Manage your account and preferences</p>
+      </div>
+
+      {/* Profile Card */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="rounded-2xl p-6 mb-6 relative overflow-hidden"
+        style={{
+          background: 'linear-gradient(135deg, rgba(124,58,237,0.15), rgba(6,182,212,0.05))',
+          border: '1px solid rgba(124,58,237,0.25)',
+        }}
+      >
+        <div className="flex items-center gap-5">
+          <div className="relative">
+            <img
+              src={user?.avatar}
+              alt={user?.name}
+              className="w-16 h-16 rounded-2xl object-cover"
+              onError={e => { e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'U')}&background=7c3aed&color=fff&size=128`; }}
+            />
+            <label
+              className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center cursor-pointer hover:scale-110 transition-transform"
+              style={{ background: 'var(--accent)', border: '2px solid #08080f' }}
+              title="Change avatar"
+            >
+              <Camera size={10} className="text-white" />
+              <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} />
+            </label>
+          </div>
+          <div className="flex-1">
+            {editingName ? (
+              <div className="flex items-center gap-2">
+                <input
+                  value={nameValue}
+                  onChange={e => setNameValue(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleSaveName()}
+                  className="bg-transparent border-b border-violet-400 text-white text-lg font-semibold outline-none pb-0.5 flex-1"
+                  autoFocus
+                />
+                <button onClick={handleSaveName} className="text-violet-400 hover:text-violet-300 p-1">
+                  <Check size={16} />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <h2 className="text-white font-semibold text-lg">{user?.name}</h2>
+                <button onClick={() => setEditingName(true)} className="text-white/30 hover:text-white/60 text-xs">
+                  Edit
+                </button>
+              </div>
+            )}
+            <div className="flex items-center gap-1.5 mt-1">
+              <Mail size={12} className="text-white/40" />
+              <p className="text-white/50 text-sm">{user?.email}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* User Stats */}
+        <div className="grid grid-cols-3 gap-3 mt-5 pt-5" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+          {[
+            { label: 'Active Habits', value: totalHabits },
+            { label: 'Total Check-ins', value: completedDatesAll },
+            { label: 'Best Streak', value: `${longestStreak}` },
+          ].map(stat => (
+            <div key={stat.label} className="text-center">
+              <p className="text-white font-bold text-xl">{stat.value}</p>
+              <p className="text-white/40 text-xs mt-0.5">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </motion.div>
+
+      {/* Appearance - Accent Color only */}
+      <Section title="Appearance">
+        <div className="px-5 py-4">
+          <p className="text-white text-sm mb-3">Accent Color</p>
+          <div className="flex gap-2 flex-wrap">
+            {ACCENT_COLORS.map(c => (
+              <button
+                key={c.value}
+                title={c.name}
+                onClick={() => setAccentColor(c.value)}
+                className="w-8 h-8 rounded-full transition-transform hover:scale-110 relative flex items-center justify-center"
+                style={{
+                  background: c.value,
+                  border: accentColor === c.value ? '2px solid white' : '2px solid transparent',
+                }}
+              >
+                {accentColor === c.value && <Check size={12} className="text-white" strokeWidth={3} />}
+              </button>
+            ))}
+          </div>
+          <p className="text-white/25 text-xs mt-2">Theme: Dark (always)</p>
+        </div>
+      </Section>
+
+      {/* Notifications */}
+      <Section title="Notifications">
+        <SettingRow icon={Bell} label="Push Notifications" desc="Habit reminders and alerts" color="#06b6d4">
+          <Toggle enabled={notifications} onChange={handleNotificationsToggle} color="#06b6d4" />
+        </SettingRow>
+        <SettingRow icon={Sparkles} label="Streak Alerts" desc="Get notified before losing a streak" color="#f59e0b">
+          <Toggle enabled={streakAlerts} onChange={() => {
+            const newVal = !streakAlerts;
+            setStreakAlerts(newVal);
+            if (newVal) toast.success("Streak alerts enabled!");
+            else toast.info("Streak alerts disabled.");
+          }} color="#f59e0b" />
+        </SettingRow>
+      </Section>
+
+      {/* Email Digest Settings */}
+      <div className="mb-6">
+        <h3 className="text-white/40 text-xs uppercase tracking-widest mb-3 px-1">Email Digest</h3>
+        <DigestSettingsPanel />
+      </div>
+
+      {/* Help & Support */}
+      <Section title="Help">
+        <SettingRow icon={HelpCircle} label="View Tutorial" desc="Replay the onboarding walkthrough" color="#7c3aed">
+          <button
+            onClick={() => setShowTutorial(true)}
+            className="text-xs px-3 py-1.5 rounded-lg text-violet-300 transition-colors"
+            style={{ background: 'rgba(124,58,237,0.15)', border: '1px solid rgba(124,58,237,0.25)' }}
+          >
+            Show
+          </button>
+        </SettingRow>
+        <SettingRow icon={Mail} label="Support & Bug Reports" desc="supportrhythm@gmail.com" color="#06b6d4">
+          <a
+            className="text-xs px-3 py-1.5 rounded-lg text-cyan-300 transition-colors hover:text-cyan-200"
+            style={{ background: 'rgba(6,182,212,0.15)', border: '1px solid rgba(6,182,212,0.25)' }}
+          >
+            Email
+          </a>
+        </SettingRow>
+      </Section>
+
+      {/* Account */}
+      <Section title="Account">
+        <SettingRow icon={Shield} label="Privacy & Security" desc="Manage your data and account security" color="#7c3aed">
+          <ChevronRight size={16} className="text-white/30" />
+        </SettingRow>
+        <div className="px-5 py-4">
+          <motion.button
+            whileHover={{ scale: 1.01 }}
+            whileTap={{ scale: 0.99 }}
+            onClick={handleLogout}
+            className="flex items-center gap-3 w-full p-3 rounded-xl transition-colors text-red-400 hover:bg-red-500/10"
+            style={{ border: '1px solid rgba(239,68,68,0.15)' }}
+          >
+            <LogOut size={16} />
+            <span className="text-sm">Sign Out</span>
+          </motion.button>
+        </div>
+      </Section>
+    </div>
+  );
+}
