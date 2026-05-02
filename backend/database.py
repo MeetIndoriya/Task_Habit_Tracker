@@ -9,7 +9,8 @@ import os
 from contextlib import contextmanager
 from dotenv import load_dotenv
 
-load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
+if not os.getenv("VERCEL"):
+    load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
 # ── Connection pool ───────────────────────────────────────────
 
@@ -22,7 +23,21 @@ def _get_pool():
     if _pool is None:
         if not DATABASE_URL:
             raise RuntimeError("DATABASE_URL environment variable is not set")
-        _pool = psycopg2.pool.SimpleConnectionPool(1, 10, DATABASE_URL)
+        
+        # Parse the DATABASE_URL into parts to avoid encoding issues with '#' or other chars
+        import urllib.parse as up
+        up.uses_netloc.append("postgresql")
+        url = up.urlparse(DATABASE_URL)
+        
+        _pool = psycopg2.pool.SimpleConnectionPool(
+            1, 10,
+            user=url.username,
+            password=up.unquote(url.password) if url.password else None,
+            host=url.hostname,
+            port=url.port,
+            database=url.path[1:],
+            sslmode='require'
+        )
     return _pool
 
 
