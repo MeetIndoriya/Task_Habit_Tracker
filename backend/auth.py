@@ -13,7 +13,11 @@ from dotenv import load_dotenv
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
-SECRET_KEY = os.getenv("JWT_SECRET", "this_is_rhythm_secret_key")
+SECRET_KEY = os.getenv("JWT_SECRET")
+if not SECRET_KEY:
+    if os.getenv("VERCEL"):
+        raise RuntimeError("JWT_SECRET environment variable is required in production")
+    SECRET_KEY = "this_is_rhythm_dev_secret_key"
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))  # 7 days
 

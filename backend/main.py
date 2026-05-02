@@ -119,9 +119,8 @@ async def startup():
     print("\n" + "="*50)
     print("  Rhythm API starting up...")
 
-    from auth import SECRET_KEY
-    if SECRET_KEY == "change-me-in-production":
-        print("  [WARNING] JWT_SECRET is using the default value! CHANGE THIS FOR PRODUCTION.")
+    if not os.getenv("JWT_SECRET"):
+        print("  [WARNING] JWT_SECRET is not set; using a local development fallback.")
 
     if test_connection():
         print("  [OK]  Database: Connected to PostgreSQL")

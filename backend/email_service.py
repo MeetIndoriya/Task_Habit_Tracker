@@ -9,8 +9,8 @@ from dotenv import load_dotenv
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
-GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "supportrhythm@gmail.com")
-GMAIL_PASSWORD = os.getenv("GMAIL_PASSWORD", "leup ziym sjqa clsa")
+GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "")
+GMAIL_PASSWORD = os.getenv("GMAIL_PASSWORD", "")
 GMAIL_SENDER_NAME = os.getenv("GMAIL_SENDER_NAME", "Rhythm")
 GMAIL_SMTP_SERVER = "smtp.gmail.com"
 GMAIL_SMTP_PORT = 587
@@ -111,8 +111,8 @@ WEEKLY_DIGEST_TEMPLATE = """
 """
 
 def send_email(recipient: str, subject: str, html_content: str) -> bool:
-    if not GMAIL_PASSWORD:
-        print("❌ ERROR: GMAIL_PASSWORD not set in .env file")
+    if not GMAIL_ADDRESS or not GMAIL_PASSWORD:
+        print("Email sending is disabled: GMAIL_ADDRESS or GMAIL_PASSWORD is not configured")
         return False
     
     try:

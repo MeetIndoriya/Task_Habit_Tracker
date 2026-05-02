@@ -115,8 +115,19 @@ def exec_sp_list(sp_name: str, params: dict | None = None) -> list[dict]:
 def test_connection() -> bool:
     """Returns True if the database is reachable."""
     try:
+        # Safe masking for logging
+        if "@" in DATABASE_URL:
+            scheme = DATABASE_URL.split(":")[0]
+            host_part = DATABASE_URL.split("@")[1]
+            print(f"[DB] Testing connection with URL: {scheme}:***@{host_part}")
+        else:
+            print(f"[DB] Testing connection with URL: {DATABASE_URL or '(not set)'}")
+            
         rows = query("SELECT 1 AS ok")
+        if rows:
+            print("[DB] Connection successful.")
         return bool(rows)
     except Exception as e:
         print(f"[DB] Connection failed: {e}")
         return False
+
