@@ -214,7 +214,7 @@ async def request_password_reset(body: RequestPasswordResetRequest):
             user_email=body.email,
             user_name=row["Name"],
             reset_token=reset_token,
-            app_base_url=os.getenv("FRONTEND_URL", "https://task-habit-tracker-alpha.vercel.app")
+            app_base_url=os.getenv("FRONTEND_URL", "https://task-habit-tracker-three.vercel.app")
         )
         if not email_sent:
             print(f"⚠️  Warning: Failed to send password reset email to {body.email}")

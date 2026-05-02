@@ -141,7 +141,9 @@ def send_email(recipient: str, subject: str, html_content: str) -> bool:
         return False
 
 
-def send_password_reset_email(user_email: str, user_name: str, reset_token: str, app_base_url: str = "https://task-habit-tracker-alpha.vercel.app") -> bool:
+def send_password_reset_email(user_email: str, user_name: str, reset_token: str, app_base_url: str = None) -> bool:
+    if app_base_url is None:
+        app_base_url = os.getenv("FRONTEND_URL", "https://task-habit-tracker-three.vercel.app")
     try:
         reset_link = f"{app_base_url}/reset-password?token={reset_token}"
         template = Template(PASSWORD_RESET_TEMPLATE)
@@ -152,7 +154,9 @@ def send_password_reset_email(user_email: str, user_name: str, reset_token: str,
         return False
 
 
-def send_weekly_digest_email(user_email: str, user_name: str, stats: Dict, app_base_url: str = "https://task-habit-tracker-alpha.vercel.app") -> bool:
+def send_weekly_digest_email(user_email: str, user_name: str, stats: Dict, app_base_url: str = None) -> bool:
+    if app_base_url is None:
+        app_base_url = os.getenv("FRONTEND_URL", "https://task-habit-tracker-three.vercel.app")
     try:
         template = Template(WEEKLY_DIGEST_TEMPLATE)
         html_content = template.render(

@@ -160,7 +160,7 @@ async def send_demo_email(current_user: dict = Depends(get_current_user)):
         stats['completion_rate'] = int((stats['completed_this_week'] / stats['total_possible']) * 100)
 
     try:
-        app_url = os.getenv("FRONTEND_URL", "https://task-habit-tracker-alpha.vercel.app")
+        app_url = os.getenv("FRONTEND_URL", "https://task-habit-tracker-three.vercel.app")
         success = send_weekly_digest_email(
             user_email=user_email,
             user_name=user_name,

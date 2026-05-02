@@ -90,7 +90,7 @@ async def process_user_digest(user_id):
         completion_rate = int((completed_this_week / total_possible) * 100) if total_possible > 0 else 0
 
         import os
-        app_url = os.getenv("FRONTEND_URL", "https://task-habit-tracker-alpha.vercel.app")
+        app_url = os.getenv("FRONTEND_URL", "https://task-habit-tracker-three.vercel.app")
         success = send_weekly_digest_email(
             user_email=user_row["Email"],
             user_name=user_row["Name"],
