@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Search, Check, Clock, Bell, BellOff } from 'lucide-react';
+import { 
+  X, Search, Check, Clock, Bell, BellOff,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { ICON_LIBRARY, ICON_CATEGORIES } from '../../data/iconLibrary';
+import { ICON_LIBRARY, ICON_CATEGORIES, CATEGORY_MAP } from '../../data/iconLibrary';
 import { COLOR_PALETTE, COLOR_GROUPS } from '../../data/colorPalette';
 import type { Habit } from '../../types';
+
 
 interface CreateEditHabitModalProps {
   isOpen: boolean;
@@ -21,7 +24,7 @@ const DEFAULT_FORM = {
   icon: 'Star',
   color: '#7c3aed',
   category: 'Mind',
-  scheduleType: 'daily' as 'daily' | 'weekly' | 'custom',
+  scheduleType: 'daily' as 'daily' | 'weekly',
   days: [] as number[],
   reminderEnabled: false,
   reminderTime: '08:00',
@@ -34,6 +37,7 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
   const [iconCategory, setIconCategory] = useState('All');
   const [colorGroup, setColorGroup] = useState('All');
   const [form, setForm] = useState(DEFAULT_FORM);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (editingHabit) {
@@ -75,27 +79,32 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
 
   const handleSubmit = () => {
     if (!form.name.trim()) return;
-    const habitData = {
-      name: form.name,
-      description: form.description,
-      icon: form.icon,
-      color: form.color,
-      category: form.category,
-      schedule: {
-        type: form.scheduleType,
-        ...(form.scheduleType === 'weekly' && { days: form.days }),
-      },
-      reminder: {
-        enabled: form.reminderEnabled,
-        time: form.reminderTime,
-      },
-    };
-    if (editingHabit) {
-      updateHabit(editingHabit.id, habitData);
-    } else {
-      addHabit(habitData);
-    }
-    onClose();
+    setIsSaving(true);
+    
+    setTimeout(() => {
+      const habitData = {
+        name: form.name,
+        description: form.description,
+        icon: form.icon,
+        color: form.color,
+        category: form.category,
+        schedule: {
+          type: form.scheduleType,
+          ...(form.scheduleType === 'weekly' && { days: form.days }),
+        },
+        reminder: {
+          enabled: form.reminderEnabled,
+          time: form.reminderTime,
+        },
+      };
+      if (editingHabit) {
+        updateHabit(editingHabit.id, habitData);
+      } else {
+        addHabit(habitData);
+      }
+      setIsSaving(false);
+      onClose();
+    }, 400);
   };
 
   const SelectedIconComp = ICON_LIBRARY.find(i => i.name === form.icon)?.component;
@@ -198,6 +207,8 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
                         style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
                       />
                     </div>
+
+
                     {/* Reminder */}
                     <div className="rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                       <div className="flex items-center justify-between">
@@ -332,8 +343,8 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
                   <motion.div key="schedule" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-4">
                     <div>
                       <label className="block text-white/60 text-xs mb-3">Frequency</label>
-                      <div className="grid grid-cols-3 gap-2">
-                        {(['daily', 'weekly', 'custom'] as const).map(type => (
+                      <div className="grid grid-cols-2 gap-2">
+                        {(['daily', 'weekly'] as const).map(type => (
                           <button
                             key={type}
                             onClick={() => setForm(p => ({ ...p, scheduleType: type }))}
@@ -344,7 +355,7 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
                               color: form.scheduleType === type ? form.color : 'rgba(255,255,255,0.5)',
                             }}
                           >
-                            {type === 'daily' ? 'Every Day' : type === 'weekly' ? 'Specific Days' : 'Custom Dates'}
+                            {type === 'daily' ? 'Every Day' : 'Specific Days'}
                           </button>
                         ))}
                       </div>
@@ -377,13 +388,7 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
                       </motion.div>
                     )}
 
-                    {form.scheduleType === 'custom' && (
-                      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-                        <div className="rounded-xl p-4 text-center" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                          <p className="text-white/40 text-sm">Custom date scheduling available after creating the habit in the Calendar view.</p>
-                        </div>
-                      </motion.div>
-                    )}
+
 
                     {form.scheduleType === 'daily' && (
                       <div className="rounded-xl p-4" style={{ background: `${form.color}10`, border: `1px solid ${form.color}20` }}>
@@ -410,11 +415,21 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
                 <motion.button
                   whileTap={{ scale: 0.97 }}
                   onClick={handleSubmit}
-                  disabled={!form.name.trim()}
-                  className="px-6 py-2 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-40"
-                  style={{ background: form.color }}
+                  disabled={!form.name.trim() || isSaving}
+                  className="px-6 py-2 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                  style={{ 
+                    background: isSaving ? '#10b981' : form.color,
+                    minWidth: '140px'
+                  }}
                 >
-                  {editingHabit ? 'Save Changes' : 'Create Habit'}
+                  {isSaving ? (
+                    <>
+                      <Check size={16} />
+                      Saved!
+                    </>
+                  ) : (
+                    editingHabit ? 'Save Changes' : 'Create Habit'
+                  )}
                 </motion.button>
               </div>
             </div>

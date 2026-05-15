@@ -1,14 +1,24 @@
-<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="rg1" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#7c3aed" />
-      <stop offset="100%" stop-color="#06b6d4" />
+    <linearGradient id="h-grad" x1="0" y1="256" x2="256" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stopColor="#7c3aed" />
+      <stop offset="50%" stopColor="#8b5cf6" />
+      <stop offset="100%" stopColor="#06b6d4" />
     </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
   </defs>
-  <rect width="36" height="36" rx="10" fill="url(#rg1)" />
-  <rect x="6" y="14" width="3" height="8" rx="1.5" fill="white" fill-opacity="0.6" />
-  <rect x="11" y="10" width="3" height="16" rx="1.5" fill="white" fill-opacity="0.85" />
-  <rect x="16" y="7" width="3" height="22" rx="1.5" fill="white" />
-  <rect x="21" y="11" width="3" height="14" rx="1.5" fill="white" fill-opacity="0.85" />
-  <rect x="26" y="15" width="3" height="7" rx="1.5" fill="white" fill-opacity="0.6" />
+  
+  <!-- Dark background for app icon -->
+  <rect width="256" height="256" rx="56" fill="#0A0A17" />
+  
+  <!-- Hexagon Loop (Consistency Cycle) -->
+  <path d="M128 50 L204 94 L204 162 L128 206 L52 162 L52 94 Z" 
+        stroke="url(#h-grad)" stroke-width="20" stroke-linejoin="round" fill="rgba(124,58,237,0.05)" />
+        
+  <!-- Checkmark (Progress & Achievement) -->
+  <path d="M 90 135 L 118 162 L 180 90" 
+        stroke="url(#h-grad)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"/>
 </svg>

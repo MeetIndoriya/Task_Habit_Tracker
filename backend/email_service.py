@@ -11,7 +11,7 @@ load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
 GMAIL_ADDRESS = os.getenv("GMAIL_ADDRESS", "")
 GMAIL_PASSWORD = os.getenv("GMAIL_PASSWORD", "")
-GMAIL_SENDER_NAME = os.getenv("GMAIL_SENDER_NAME", "Rhythm")
+GMAIL_SENDER_NAME = os.getenv("GMAIL_SENDER_NAME", "Habitry")
 GMAIL_SMTP_SERVER = "smtp.gmail.com"
 GMAIL_SMTP_PORT = 587
 
@@ -36,7 +36,7 @@ PASSWORD_RESET_TEMPLATE = """
                     </tr>
                     <tr>
                         <td align="center" style="padding: 10px 40px 40px;">
-                            <p style="font-size: 15px; line-height: 1.6; color: #94A3B8; margin: 0 0 30px;">Hi {{ name }},<br><br>We received a request to reset your Rhythm password. Click the button below to set up a new password for your account.</p>
+                            <p style="font-size: 15px; line-height: 1.6; color: #94A3B8; margin: 0 0 30px;">Hi {{ name }},<br><br>We received a request to reset your Habitry password. Click the button below to set up a new password for your account.</p>
                             <div style="text-align: center; margin-bottom: 40px;">
                                 <a href="{{ reset_link }}" style="display: inline-block; padding: 16px 36px; background-color: #7C3AED; color: #FFFFFF; text-decoration: none; font-size: 15px; font-weight: 600; border-radius: 12px;">Reset My Password</a>
                             </div>
@@ -99,7 +99,7 @@ WEEKLY_DIGEST_TEMPLATE = """
                     </tr>
                     <tr>
                         <td align="center" style="background-color: #0E0E1A; padding: 25px 30px; border-top: 1px solid #232336;">
-                            <p style="font-size: 13px; color: #64748B; margin: 0;">You're receiving this because you enabled weekly digests in your Rhythm account settings.</p>
+                            <p style="font-size: 13px; color: #64748B; margin: 0;">You're receiving this because you enabled weekly digests in your Habitry account settings.</p>
                         </td>
                     </tr>
                 </table>
@@ -148,7 +148,7 @@ def send_password_reset_email(user_email: str, user_name: str, reset_token: str,
         reset_link = f"{app_base_url}/reset-password?token={reset_token}"
         template = Template(PASSWORD_RESET_TEMPLATE)
         html_content = template.render(name=user_name, reset_link=reset_link)
-        return send_email(user_email, "Reset Your Rhythm Password", html_content)
+        return send_email(user_email, "Reset Your Habitry Password", html_content)
     except Exception as e:
         print(f"❌ Error preparing password reset email: {str(e)}")
         return False
@@ -165,7 +165,7 @@ def send_weekly_digest_email(user_email: str, user_name: str, stats: Dict, app_b
             completion_rate=stats.get('completion_rate', 0),
             app_link=f"{app_base_url}/analytics"
         )
-        return send_email(user_email, "Your Weekly Rhythm Digest", html_content)
+        return send_email(user_email, "Your Weekly Habitry Digest", html_content)
     except Exception as e:
         print(f"❌ Error preparing weekly digest email: {str(e)}")
         return False

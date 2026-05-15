@@ -36,7 +36,6 @@ export function HeatmapGrid({ habit, weeks = 52 }: HeatmapGridProps) {
       let scheduled = false;
       if (habit.schedule.type === 'daily') scheduled = true;
       else if (habit.schedule.type === 'weekly') scheduled = habit.schedule.days?.includes(dayOfWeek) ?? false;
-      else if (habit.schedule.type === 'custom') scheduled = habit.schedule.customDates?.includes(dateStr) ?? false;
 
       currentWeek.push({ date: dateStr, intensity: completed ? 4 : (scheduled ? 1 : 0), completed, scheduled });
 

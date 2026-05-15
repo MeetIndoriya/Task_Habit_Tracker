@@ -108,7 +108,7 @@ async def process_user_digest(user_id):
             execute('''
                 INSERT INTO "DigestEmails" ("UserID", "Subject", "CompletedCount", "PendingCount")
                 VALUES (%s, %s, %s, %s)
-            ''', [user_id, "Your Rhythm Digest", completed_this_week, total_possible - completed_this_week])
+            ''', [user_id, "Your Habitry Digest", completed_this_week, total_possible - completed_this_week])
             print(f"Successfully sent scheduled digest to {user_row['Email']}")
 
     except Exception as e:

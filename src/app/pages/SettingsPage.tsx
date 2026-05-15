@@ -71,6 +71,8 @@ export default function SettingsPage() {
   const [editingName, setEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(user?.name || '');
   const [showTutorial, setShowTutorial] = useState(false);
+  const [localAccentColor, setLocalAccentColor] = useState(accentColor);
+  const [isSavingColor, setIsSavingColor] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -101,6 +103,15 @@ export default function SettingsPage() {
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleSaveColor = () => {
+    setIsSavingColor(true);
+    setAccentColor(localAccentColor);
+    setTimeout(() => {
+      setIsSavingColor(false);
+      toast.success("Accent color updated!");
+    }, 600);
   };
 
   // Stats
@@ -192,24 +203,43 @@ export default function SettingsPage() {
       {/* Appearance - Accent Color only */}
       <Section title="Appearance">
         <div className="px-5 py-4">
-          <p className="text-white text-sm mb-3">Accent Color</p>
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-white text-sm">Accent Color</p>
+            {localAccentColor !== accentColor && (
+              <motion.button
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                onClick={handleSaveColor}
+                disabled={isSavingColor}
+                className="text-[10px] px-2.5 py-1 rounded-lg font-bold uppercase tracking-wider transition-all"
+                style={{ 
+                  background: isSavingColor ? '#10b981' : localAccentColor, 
+                  color: 'white',
+                  boxShadow: `0 4px 12px ${localAccentColor}40`
+                }}
+              >
+                {isSavingColor ? 'Saved' : 'Save Changes'}
+              </motion.button>
+            )}
+          </div>
+          <div className="flex gap-2.5 flex-wrap">
             {ACCENT_COLORS.map(c => (
               <button
                 key={c.value}
                 title={c.name}
-                onClick={() => setAccentColor(c.value)}
-                className="w-8 h-8 rounded-full transition-transform hover:scale-110 relative flex items-center justify-center"
+                onClick={() => setLocalAccentColor(c.value)}
+                className="w-9 h-9 rounded-xl transition-all hover:scale-110 relative flex items-center justify-center"
                 style={{
                   background: c.value,
-                  border: accentColor === c.value ? '2px solid white' : '2px solid transparent',
+                  border: localAccentColor === c.value ? '2px solid white' : '1px solid rgba(255,255,255,0.1)',
+                  boxShadow: localAccentColor === c.value ? `0 0 15px ${c.value}60` : 'none'
                 }}
               >
-                {accentColor === c.value && <Check size={12} className="text-white" strokeWidth={3} />}
+                {localAccentColor === c.value && <Check size={14} className="text-white" strokeWidth={3} />}
               </button>
             ))}
           </div>
-          <p className="text-white/25 text-xs mt-2">Theme: Dark (always)</p>
+          <p className="text-white/25 text-xs mt-3">Personalize the dashboard and UI elements</p>
         </div>
       </Section>
 

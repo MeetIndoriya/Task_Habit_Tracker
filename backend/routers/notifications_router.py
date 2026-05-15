@@ -148,7 +148,12 @@ async def get_digest_settings(current_user: dict = Depends(get_current_user)):
     ''', [current_user["sub"]])
 
     if not result:
-        return None
+        return {
+            "enabled": True,
+            "frequency": "weekly",
+            "day_of_week": 0,
+            "time": "09:00"
+        }
 
     return {
         "enabled": bool(result.get("Enabled", True)),

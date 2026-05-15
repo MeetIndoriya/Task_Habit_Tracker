@@ -30,8 +30,8 @@ from database import test_connection
 
 # Initialize FastAPI app
 app = FastAPI(
-    title="Rhythm Habit Tracker API",
-    description="Serverless REST API for the Rhythm habit tracker",
+    title="Habitry Habit Tracker API",
+    description="Serverless REST API for the Habitry habit tracker",
     version="1.0.0",
     docs_url="/api/docs",
     redoc_url="/api/redoc",
@@ -78,7 +78,7 @@ async def health():
 @app.get("/api")
 @app.get("/api/")
 async def api_root():
-    return {"message": "Rhythm Habit Tracker API", "docs": "/api/docs"}
+    return {"message": "Habitry Habit Tracker API", "docs": "/api/docs"}
 
 # Global error handler
 @app.exception_handler(Exception)

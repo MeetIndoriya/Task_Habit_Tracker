@@ -23,12 +23,12 @@ const TUTORIAL_STEPS: TutorialStep[] = [
     icon: Sparkles,
     iconColor: '#a78bfa',
     iconBg: 'rgba(124,58,237,0.15)',
-    title: 'Welcome to Rhythm! 🎉',
+    title: 'Welcome to Habitry! 🎉',
     subtitle: "Your personal habit tracker",
     content: (
       <div className="space-y-4">
         <p className="text-white/60 leading-relaxed">
-          Rhythm helps you build <span className="text-violet-300 font-medium">lasting habits</span> through 
+          Habitry helps you build <span className="text-violet-300 font-medium">lasting habits</span> through 
           streak tracking, beautiful analytics, and smart reminders.
         </p>
         <div className="grid grid-cols-2 gap-3">

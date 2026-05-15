@@ -29,7 +29,7 @@ function AppLoader() {
         >
           <RhythmLogoMark size={56} />
         </motion.div>
-        <p className="text-white/40 text-sm">Loading Rhythm…</p>
+        <p className="text-white/40 text-sm">Loading Habitry…</p>
       </motion.div>
     </div>
   );
@@ -38,11 +38,11 @@ function AppLoader() {
 export default function App() {
   // Update browser tab title
   useEffect(() => {
-    document.title = '🎵 Rhythm — Build Daily Habits & Track Streaks';
+    document.title = 'Habitry — Build Daily Habits & Track Streaks';
     // Also update favicon if needed
     const favicon = document.querySelector("link[rel='icon']") as HTMLLinkElement;
     if (favicon) {
-      favicon.href = '/rhythm-icon.svg';
+      favicon.href = '/logo.svg';
     }
   }, []);
 

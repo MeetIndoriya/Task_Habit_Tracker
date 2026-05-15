@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Mail, Lock, ArrowLeft, Eye, EyeOff, User, AlertCircle, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { RhythmLogoMark } from '../components/common/RhythmLogo';
+import { ElegantBackground } from '../components/landing/ElegantBackground';
 import { authApi } from '../services/api';
 
 /* ── Google "G" SVG logo ─────────────────────────────────────── */
@@ -131,19 +132,8 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
       className="min-h-screen flex items-center justify-center relative overflow-hidden"
       style={{ background: 'linear-gradient(160deg, #0d0d1a 0%, #0a0a17 60%, #08080f 100%)' }}
     >
-      {/* Grid overlay */}
-      <div className="absolute inset-0 pointer-events-none" style={{
-        backgroundImage: 'linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px)',
-        backgroundSize: '48px 48px',
-      }} />
-      <div className="absolute pointer-events-none" style={{
-        top: '-5%', left: '30%', width: '400px', height: '400px',
-        background: 'radial-gradient(circle, rgba(124,58,237,0.1) 0%, transparent 70%)',
-      }} />
-      <div className="absolute pointer-events-none" style={{
-        bottom: '0', right: '10%', width: '300px', height: '300px',
-        background: 'radial-gradient(circle, rgba(6,182,212,0.07) 0%, transparent 70%)',
-      }} />
+      {/* Elegant background animation */}
+      <ElegantBackground />
 
       <div className="relative z-10 w-full max-w-md px-6">
         {/* Back link */}

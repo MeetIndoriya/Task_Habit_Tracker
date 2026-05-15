@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { Zap, Flame, Calendar, BarChart3, TrendingUp, Sparkles, ArrowRight, Check } from 'lucide-react';
 import { RhythmLogo } from '../components/common/RhythmLogo';
+import { ElegantBackground } from '../components/landing/ElegantBackground';
 
 const FEATURES = [
   {
@@ -55,7 +56,7 @@ const FEATURES = [
 ];
 const PILLARS = [
   { icon: Check, label: 'Free Forever' },
-  { icon : Check , label: 'Trackable' },
+  { icon: Check, label: 'Trackable' },
   { icon: Check, label: 'Secure' },
 ];
 
@@ -71,18 +72,8 @@ export default function LandingPage() {
         color: '#f1f5f9',
       }}
     >
-      {/* Subtle grid overlay */}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px)
-          `,
-          backgroundSize: '48px 48px',
-          zIndex: 0,
-        }}
-      />
+      {/* Elegant background animation */}
+      <ElegantBackground />
 
       {/* Ambient glow blobs */}
       <div
@@ -166,8 +157,8 @@ export default function LandingPage() {
             className="text-white/50 leading-relaxed mb-10 mx-auto"
             style={{ fontSize: 'clamp(1rem, 2.5vw, 1.2rem)', maxWidth: '560px' }}
           >
-            Rhythm is a personal habit tracker that combines streak motivation, 
-            beautiful analytics, and a distraction-free interface — so you can 
+            Habitry is a personal habit tracker that combines streak motivation,
+            beautiful analytics, and a distraction-free interface — so you can
             focus on becoming your best self, one day at a time.
           </p>
 
@@ -197,6 +188,7 @@ export default function LandingPage() {
             ))}
           </div>
         </motion.div>
+
       </section>
 
       {/* ── DIVIDER ────────────────────────────── */}
@@ -261,14 +253,37 @@ export default function LandingPage() {
       </section>
 
       {/* ── FOOTER ─────────────────────────────── */}
-      <footer
-        className="relative z-10 py-8 px-6 text-center"
-        style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
-      >
-        <div className="flex items-center justify-center mb-3">
-          <RhythmLogo size={24} showText textSize="0.9rem" />
+      <footer className="relative z-10 pt-16 pb-8 px-6 border-t border-white/5 bg-black/20 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+          <div className="md:col-span-2">
+            <RhythmLogo size={32} showText textSize="1.2rem" className="mb-4" />
+            <p className="text-white/40 text-sm max-w-sm leading-relaxed">
+              Habitry is your personal companion for building lasting habits, tracking streaks, and unlocking your full potential.
+            </p>
+          </div>
+          <div>
+            <h4 className="text-white font-semibold mb-4">Product</h4>
+            <ul className="space-y-2 text-sm text-white/40">
+              <li><a href="#" className="hover:text-violet-400 transition-colors">Features</a></li>
+              <li><a href="#" className="hover:text-violet-400 transition-colors">Changelog</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-white font-semibold mb-4">Connect</h4>
+            <ul className="space-y-2 text-sm text-white/40">
+              <li><a href="#" className="hover:text-cyan-400 transition-colors">Twitter</a></li>
+              <li><a href="#" className="hover:text-cyan-400 transition-colors">Discord</a></li>
+              <li><a href="#" className="hover:text-cyan-400 transition-colors">Support</a></li>
+            </ul>
+          </div>
         </div>
-        <p className="text-white/25 text-sm">© 2026 Rhythm. Built for the consistent ones.</p>
+        <div className="max-w-6xl mx-auto pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
+          <p className="text-white/30 text-sm">© 2026 Rhythm. Building consistency, one day at a time.</p>
+          <div className="flex gap-4 text-white/30 text-sm">
+            <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
+            <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
+          </div>
+        </div>
       </footer>
     </div>
   );

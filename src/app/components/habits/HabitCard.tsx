@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { Check, MoreHorizontal, Edit2, Trash2, TrendingUp, Flame } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { StreakBadge } from '../common/StreakBadge';
-import { getIconComponent } from '../../data/iconLibrary';
+import { getIconComponent, CATEGORY_MAP } from '../../data/iconLibrary';
 import type { Habit } from '../../types';
 
 interface HabitCardProps {
@@ -39,7 +39,7 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
       const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       return habit.schedule.days?.map(d => days[d]).join(', ') || 'Weekly';
     }
-    return 'Custom';
+    return 'Daily';
   };
 
   return (
@@ -113,22 +113,34 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
                         initial={{ opacity: 0, scale: 0.9, y: -5 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.9 }}
-                        className="absolute right-0 top-8 z-50 rounded-xl overflow-hidden shadow-xl min-w-[140px]"
-                        style={{ background: '#1a1a3e', border: '1px solid rgba(255,255,255,0.1)' }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute right-0 top-8 z-50 rounded-xl overflow-hidden shadow-2xl min-w-[160px]"
+                        style={{ 
+                          background: 'rgba(26, 26, 62, 0.95)',
+                          border: '1px solid rgba(255,255,255,0.15)',
+                          backdropFilter: 'blur(10px)'
+                        }}
                         onClick={e => e.stopPropagation()}
                       >
-                        <button
+                        <motion.button
+                          whileHover={{ backgroundColor: 'rgba(124, 58, 237, 0.1)' }}
+                          whileTap={{ scale: 0.98 }}
                           onClick={() => { onEdit(habit); setMenuOpen(false); }}
-                          className="flex items-center gap-3 w-full px-4 py-2.5 hover:bg-white/10 text-white/80 text-sm transition-colors"
+                          className="flex items-center gap-3 w-full px-4 py-3 text-white/80 text-sm transition-all duration-200 select-none"
+                          title="Edit habit"
                         >
-                          <Edit2 size={14} /> Edit
-                        </button>
-                        <button
+                          <Edit2 size={16} style={{ color: habit.color }} /> Edit
+                        </motion.button>
+                        <div className="h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
+                        <motion.button
+                          whileHover={{ backgroundColor: 'rgba(239, 68, 68, 0.1)' }}
+                          whileTap={{ scale: 0.98 }}
                           onClick={() => { deleteHabit(habit.id); setMenuOpen(false); }}
-                          className="flex items-center gap-3 w-full px-4 py-2.5 hover:bg-red-500/20 text-red-400 text-sm transition-colors"
+                          className="flex items-center gap-3 w-full px-4 py-3 text-red-400 text-sm transition-all duration-200 select-none"
+                          title="Delete habit"
                         >
-                          <Trash2 size={14} /> Delete
-                        </button>
+                          <Trash2 size={16} /> Delete
+                        </motion.button>
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -181,6 +193,18 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
                   <Flame size={12} style={{ color: '#f97316' }} />
                   <span className="text-xs font-semibold" style={{ color: '#fb923c' }}>{habit.streak}d</span>
                 </div>
+                {/* Category Icon */}
+                {(() => {
+                  const cat = CATEGORY_MAP.find(c => c.name === habit.category);
+                  if (!cat) return null;
+                  const CatIcon = cat.icon;
+                  return (
+                    <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full" style={{ background: `${cat.color}15`, border: `1px solid ${cat.color}30` }}>
+                      <CatIcon size={10} style={{ color: cat.color }} />
+                      <span className="text-[10px] font-medium" style={{ color: cat.color }}>{cat.name}</span>
+                    </div>
+                  );
+                })()}
                 <div className="flex items-center gap-1.5">
                   <TrendingUp size={12} className="text-white/40" />
                   <span className="text-xs text-white/40">{rate7}%</span>

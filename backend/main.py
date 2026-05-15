@@ -23,8 +23,8 @@ from routers.notifications_router import router as notifications_router
 # ── App init ──────────────────────────────────────────────────
 
 app = FastAPI(
-    title       = "Rhythm Habit Tracker API",
-    description = "PostgreSQL-backed REST API for the Rhythm habit tracker.",
+    title       = "Habitry Habit Tracker API",
+    description = "PostgreSQL-backed REST API for the Habitry habit tracker.",
     version     = "1.0.0",
     docs_url    = "/api/docs",
     redoc_url   = "/api/redoc",
@@ -117,7 +117,7 @@ async def health():
 @app.on_event("startup")
 async def startup():
     print("\n" + "="*50)
-    print("  Rhythm API starting up...")
+    print("  Habitry API starting up...")
 
     if not os.getenv("JWT_SECRET"):
         print("  [WARNING] JWT_SECRET is not set; using a local development fallback.")

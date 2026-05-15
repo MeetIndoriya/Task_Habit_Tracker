@@ -33,7 +33,7 @@ export function AppLayout() {
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className={`flex items-center gap-3 px-4 py-5 ${collapsed ? 'justify-center' : ''}`}>
+      <NavLink to="/dashboard" className={`flex items-center gap-3 px-4 py-5 hover:opacity-80 transition-opacity ${collapsed ? 'justify-center' : ''}`}>
         <RhythmLogoMark size={36} />
         <AnimatePresence>
           {!collapsed && (
@@ -51,11 +51,11 @@ export function AppLayout() {
                 WebkitTextFillColor: 'transparent',
               }}
             >
-              Rhythm
+              Habitry
             </motion.span>
           )}
         </AnimatePresence>
-      </div>
+      </NavLink>
 
       {/* Date Badge */}
       {!collapsed && (

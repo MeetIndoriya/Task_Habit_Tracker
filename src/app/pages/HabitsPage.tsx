@@ -9,7 +9,7 @@ import { CreateEditHabitModal } from '../components/habits/CreateEditHabitModal'
 import { getIconComponent } from '../data/iconLibrary';
 import type { Habit } from '../types';
 
-const CATEGORIES = ['All', 'Health', 'Mind', 'Work', 'Social', 'Finance', 'Lifestyle', 'Achievement', 'Nature'];
+const CATEGORIES = ['All', 'Health', 'Mind', 'Work','Wealth','Social'];
 
 export default function HabitsPage() {
   const { habits, isCompletedOnDate, getCompletionRateForRange } = useApp();

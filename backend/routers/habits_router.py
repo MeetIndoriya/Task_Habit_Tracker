@@ -60,7 +60,7 @@ def _parse_habit(row: dict) -> dict:
         "schedule":       schedule,
         "reminder":       {
             "enabled": bool(row["ReminderEnabled"]),
-            "time":    row["ReminderTime"].strip(),
+            "time":    row["ReminderTime"].strip() if row["ReminderTime"] else "08:00",
         },
         "streak":         0,
         "longestStreak":  0,
@@ -98,7 +98,14 @@ async def create_habit(
     current_user: dict = Depends(get_current_user),
 ):
     """Creates a new habit for the authenticated user."""
-    schedule_days_json = json.dumps(body.schedule_days) if body.schedule_days else None
+    # Always save schedule_days: all 7 days for daily, or selected days for weekly
+    if body.schedule_type == 'daily':
+        schedule_days_json = json.dumps([0, 1, 2, 3, 4, 5, 6])
+    else:
+        schedule_days_json = json.dumps(body.schedule_days or [])
+    
+    # Only set reminder_time if reminder is enabled
+    reminder_time = body.reminder_time[:5] if body.reminder_enabled else None
     new_habit_id = str(uuid4())
 
     execute('''
@@ -108,7 +115,7 @@ async def create_habit(
     ''', [
         new_habit_id, current_user["sub"], body.name, body.description,
         body.icon, body.color[:7], body.category, body.schedule_type,
-        schedule_days_json, body.reminder_enabled, body.reminder_time[:5],
+        schedule_days_json, body.reminder_enabled, reminder_time,
     ])
 
     # Fetch the created habit
@@ -171,11 +178,22 @@ async def update_habit(
     if body.schedule_type is not None:
         sets.append('"ScheduleType" = %s'); params.append(body.schedule_type)
         sets.append('"ScheduleDays" = %s')
-        params.append(json.dumps(body.schedule_days) if body.schedule_days is not None else None)
+        # Always save schedule_days: all 7 days for daily, or selected days for weekly
+        if body.schedule_type == 'daily':
+            schedule_days_json = json.dumps([0, 1, 2, 3, 4, 5, 6])
+        else:
+            schedule_days_json = json.dumps(body.schedule_days or [])
+        params.append(schedule_days_json)
     if body.reminder_enabled is not None:
         sets.append('"ReminderEnabled" = %s'); params.append(body.reminder_enabled)
+        # If disabling reminder, also clear reminder_time
+        if not body.reminder_enabled:
+            sets.append('"ReminderTime" = %s'); params.append(None)
+    
     if body.reminder_time is not None:
-        sets.append('"ReminderTime" = %s'); params.append(body.reminder_time[:5])
+        # Only set reminder_time if reminder_enabled is True (or being set to True)
+        sets.append('"ReminderTime" = %s')
+        params.append(body.reminder_time[:5] if body.reminder_enabled else None)
 
     if sets:
         sets.append('"UpdatedAt" = NOW()')

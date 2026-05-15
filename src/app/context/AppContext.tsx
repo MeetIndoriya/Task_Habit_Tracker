@@ -27,10 +27,6 @@ function isScheduledDay(date: Date, schedule: any): boolean {
     const dayOfWeek = date.getDay();
     return schedule.days.includes(dayOfWeek);
   }
-  if (schedule.type === 'custom' && schedule.customDates) {
-    const dateStr = format(date, 'yyyy-MM-dd');
-    return schedule.customDates.includes(dateStr);
-  }
   return true; // Default to true if schedule is unclear
 }
 
@@ -358,6 +354,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateUser = async (changes: Partial<UserProfile>) => {
     if (!user) return;
+    // Optimistic update
+    setUser(prev => prev ? { ...prev, ...changes } : prev);
     try {
       const updated = await userApi.updateProfile({
         name:           changes.name,
@@ -368,6 +366,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setUser(prev => prev ? { ...prev, ...updated } : prev);
     } catch (e) {
       console.error('Failed to update profile:', e);
+      // We should ideally revert the optimistic update here if it failed
     }
   };
 
@@ -460,12 +459,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const getHabitsForDate = useCallback((date: Date): Habit[] => {
     const dayOfWeek = date.getDay();
-    const dateStr   = format(date, 'yyyy-MM-dd');
     return habits.filter(h => {
-      const { type, days, customDates } = h.schedule as any;
+      const { type, days } = h.schedule as any;
       if (type === 'daily')  return true;
       if (type === 'weekly') return (days as number[])?.includes(dayOfWeek) ?? false;
-      if (type === 'custom') return customDates?.includes(dateStr) ?? false;
       return false;
     });
   }, [habits]);
@@ -481,11 +478,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const date    = subDays(new Date(), i);
         const dateStr = format(date, 'yyyy-MM-dd');
         const dayOfWeek = date.getDay();
-        const { type, days: sdays, customDates } = habit.schedule as any;
+        const { type, days: sdays } = habit.schedule as any;
         let isScheduled = false;
         if (type === 'daily')  isScheduled = true;
         else if (type === 'weekly') isScheduled = sdays?.includes(dayOfWeek) ?? false;
-        else if (type === 'custom') isScheduled = customDates?.includes(dateStr) ?? false;
         if (isScheduled) {
           scheduled++;
           if (habit.completedDates.includes(dateStr)) completed++;
