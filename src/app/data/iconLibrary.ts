@@ -8,7 +8,7 @@ import {
   Moon, Sun, Shield, Zap, Sparkles, Smile,
   Plane, Camera, Bike, Trophy, Timer,
   Waves, Wind, Flame, Mountain, Trees, Flower2,
-  Gamepad2, Headphones, Mic2, PenTool, Brush, Scissors,
+  Gamepad2, Headphones, Mic2, PenTool, Brush, Scissors, Pencil,
   Binary, Database, Cpu, TrendingUp, Wallet, CreditCard,
   MessageCircle, Share2, HeartHandshake, Languages, Globe, Search,
   Stethoscope, Syringe, Thermometer, Laptop, Keyboard, MousePointer2,
@@ -62,6 +62,7 @@ export const ICON_LIBRARY: IconOption[] = [
   { name: 'Flower2', label: 'Zen', component: Flower2, category: 'Mind' },
   { name: 'Star', label: 'Dream', component: Star, category: 'Mind' },
   { name: 'Zap', label: 'Energy', component: Zap, category: 'Mind' },
+  { name: 'Pencil', label: 'Journal', component: Pencil, category: 'Mind' },
 
   // Work & Productivity
   { name: 'Briefcase', label: 'Work', component: Briefcase, category: 'Work' },

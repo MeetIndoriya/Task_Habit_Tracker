@@ -191,7 +191,7 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
                         placeholder="e.g. Morning Meditation"
                         value={form.name}
                         onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-                        className="w-full px-4 py-3 rounded-xl text-white placeholder:text-white/25 outline-none transition-all"
+                        className="w-full px-4 py-3 rounded-xl text-white placeholder:text-white/25 outline-none transition-all input-interactive"
                         style={{ background: 'rgba(255,255,255,0.05)', border: `1px solid rgba(255,255,255,0.08)` }}
                         autoFocus
                       />
@@ -203,7 +203,7 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
                         placeholder="What does this habit involve?"
                         value={form.description}
                         onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
-                        className="w-full px-4 py-3 rounded-xl text-white placeholder:text-white/25 outline-none resize-none"
+                        className="w-full px-4 py-3 rounded-xl text-white placeholder:text-white/25 outline-none resize-none input-interactive"
                         style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
                       />
                     </div>
@@ -416,7 +416,7 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
                   whileTap={{ scale: 0.97 }}
                   onClick={handleSubmit}
                   disabled={!form.name.trim() || isSaving}
-                  className="px-6 py-2 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-40 flex items-center justify-center gap-2"
+                  className="px-6 py-2 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-40 flex items-center justify-center gap-2 btn-interactive"
                   style={{ 
                     background: isSaving ? '#10b981' : form.color,
                     minWidth: '140px'

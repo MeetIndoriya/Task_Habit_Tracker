@@ -49,11 +49,11 @@ class AuthResponse(BaseModel):
 def _seed_default_habits(user_id: str):
     """Insert 5 starter habits for a newly registered user."""
     defaults = [
-        ('Morning Meditation', 'Start the day with 10 minutes of mindfulness meditation', 'Brain', '#7c3aed', 'Mind', 'daily', None, True, '07:00'),
+        ('Morning Meditation', 'Start the day with 10 minutes of mindfulness meditation', 'Brain', '#7c3aed', 'Mind', 'daily', '[0,1,2,3,4,5,6]', True, '07:00'),
         ('Daily Exercise', 'At least 30 minutes of physical activity', 'Dumbbell', '#ef4444', 'Health', 'weekly', '[1,2,3,4,5]', True, '06:30'),
-        ('Read 30 Minutes', 'Read something inspiring or educational every day', 'BookOpen', '#3b82f6', 'Mind', 'daily', None, False, '21:00'),
-        ('Drink 8 Glasses of Water', 'Stay hydrated throughout the day', 'Droplets', '#06b6d4', 'Health', 'daily', None, True, '08:00'),
-        ('Evening Journal', "Reflect and write about the day's highlights", 'Pencil', '#10b981', 'Mind', 'daily', None, True, '21:30'),
+        ('Read 30 Minutes', 'Read something inspiring or educational every day', 'BookOpen', '#3b82f6', 'Mind', 'daily', '[0,1,2,3,4,5,6]', False, '21:00'),
+        ('Drink 8 Glasses of Water', 'Stay hydrated throughout the day', 'Droplets', '#06b6d4', 'Health', 'daily', '[0,1,2,3,4,5,6]', True, '08:00'),
+        ('Evening Journal', "Reflect and write about the day's highlights", 'Pencil', '#10b981', 'Mind', 'daily', '[0,1,2,3,4,5,6]', True, '21:30'),
     ]
     for name, desc, icon, color, cat, stype, sdays, rem_en, rem_time in defaults:
         execute('''

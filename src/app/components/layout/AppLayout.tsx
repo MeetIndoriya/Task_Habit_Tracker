@@ -41,7 +41,7 @@ export function AppLayout() {
               initial={{ opacity: 0, width: 0 }}
               animate={{ opacity: 1, width: 'auto' }}
               exit={{ opacity: 0, width: 0 }}
-              className="font-extrabold overflow-hidden whitespace-nowrap"
+              className="font-extrabold overflow-hidden whitespace-nowrap logo-text"
               style={{
                 fontFamily: 'Plus Jakarta Sans, sans-serif',
                 fontSize: '1.1rem',
@@ -73,8 +73,8 @@ export function AppLayout() {
             to={to}
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative ${
-                isActive ? 'text-white' : 'text-white/40 hover:text-white/70'
+              `flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative nav-item-interactive ${
+                isActive ? 'text-white active' : 'text-white/40 hover:text-white/70'
               } ${collapsed ? 'justify-center' : ''}`
             }
             style={({ isActive }) => isActive ? {
@@ -84,10 +84,7 @@ export function AppLayout() {
           >
             {({ isActive }) => (
               <>
-                {isActive && (
-                  <motion.div layoutId="nav-active" className="absolute left-0 top-0 bottom-0 w-0.5 rounded-full" style={{ background: 'var(--accent)' }} />
-                )}
-                <Icon size={18} style={{ color: isActive ? 'var(--accent)' : 'inherit' }} />
+                <Icon size={18} style={{ color: isActive ? 'var(--accent)' : 'inherit' }} className="icon-shine" />
                 <AnimatePresence>
                   {!collapsed && (
                     <motion.span

@@ -117,7 +117,7 @@ export default function LandingPage() {
             whileHover={{ scale: 1.04, boxShadow: '0 0 24px rgba(124,58,237,0.35)' }}
             whileTap={{ scale: 0.97 }}
             onClick={() => navigate('/login')}
-            className="px-5 py-2 rounded-full text-white text-sm font-semibold"
+            className="px-5 py-2 rounded-full text-white text-sm font-semibold btn-interactive"
             style={{ background: 'linear-gradient(135deg, #7c3aed, #5b21b6)' }}
           >
             Get Started
@@ -167,7 +167,7 @@ export default function LandingPage() {
               whileHover={{ scale: 1.04, boxShadow: '0 0 40px rgba(124,58,237,0.4)' }}
               whileTap={{ scale: 0.97 }}
               onClick={() => navigate('/login')}
-              className="flex items-center justify-center gap-2 px-9 py-3.5 rounded-2xl text-white font-semibold"
+              className="flex items-center justify-center gap-2 px-9 py-3.5 rounded-2xl text-white font-semibold btn-interactive"
               style={{
                 background: 'linear-gradient(135deg, #7c3aed, #5b21b6)',
                 fontSize: '1rem',
@@ -229,15 +229,21 @@ export default function LandingPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.08 }}
                 viewport={{ once: true }}
-                whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className="p-6 rounded-2xl"
+                onMouseMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = e.clientX - rect.left;
+                  const y = e.clientY - rect.top;
+                  e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
+                  e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
+                }}
+                className="p-6 rounded-2xl card-interactive"
                 style={{
                   background: 'rgba(255,255,255,0.025)',
                   border: '1px solid rgba(255,255,255,0.07)',
                 }}
               >
                 <div
-                  className="w-11 h-11 rounded-xl flex items-center justify-center mb-4"
+                  className="w-11 h-11 rounded-xl flex items-center justify-center mb-4 icon-shine"
                   style={{ background: feat.bg, border: `1px solid ${feat.border}` }}
                 >
                   <feat.icon size={20} style={{ color: feat.color }} />

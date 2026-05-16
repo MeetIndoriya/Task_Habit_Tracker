@@ -48,9 +48,15 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
-      whileHover={{ y: -2 }}
       transition={{ duration: 0.2 }}
-      className="relative rounded-2xl cursor-pointer group overflow-hidden"
+      onMouseMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
+        e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
+      }}
+      className="relative rounded-2xl cursor-pointer group overflow-hidden card-interactive"
       style={{
         background: 'rgba(255,255,255,0.03)',
         border: `1px solid ${isCompleted ? habit.color + '40' : 'rgba(255,255,255,0.07)'}`,
@@ -81,7 +87,7 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
         <div className="flex items-start gap-4">
           {/* Icon */}
           <div
-            className="flex-shrink-0 rounded-xl flex items-center justify-center"
+            className="flex-shrink-0 rounded-xl flex items-center justify-center icon-shine"
             style={{
               width: compact ? 40 : 48,
               height: compact ? 40 : 48,

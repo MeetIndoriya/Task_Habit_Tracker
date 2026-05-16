@@ -375,7 +375,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addHabit = async (
     h: Omit<Habit, 'id' | 'streak' | 'longestStreak' | 'completedDates' | 'createdAt'>
   ) => {
-    const days = h.schedule.type === 'weekly' ? h.schedule.days : undefined;
+    const days = h.schedule.type === 'daily' ? [0,1,2,3,4,5,6] : (h.schedule.days ?? []);
     const apiHabit = await habitsApi.create({
       name:             h.name,
       description:      h.description,
@@ -395,9 +395,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setHabits(prev => prev.map(h => h.id === id ? { ...h, ...changes } : h));
 
     try {
-      const days = changes.schedule?.type === 'weekly'
-        ? changes.schedule.days
-        : undefined;
+      const days = changes.schedule?.type === 'daily'
+        ? [0,1,2,3,4,5,6]
+        : (changes.schedule?.days ?? undefined);
 
       await habitsApi.update(id, {
         name:             changes.name,

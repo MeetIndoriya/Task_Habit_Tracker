@@ -149,7 +149,14 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
           initial={{ opacity: 0, y: 30, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.5 }}
-          className="rounded-3xl overflow-hidden"
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
+            e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
+          }}
+          className="rounded-3xl overflow-hidden card-interactive"
           style={{
             background: 'rgba(255,255,255,0.03)',
             border: '1px solid rgba(255,255,255,0.08)',
@@ -187,7 +194,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
                       placeholder="Your full name"
                       value={name}
                       onChange={e => { setName(e.target.value); setLocalError(''); }}
-                      className="w-full pl-10 pr-4 py-3 rounded-xl text-white text-sm placeholder:text-white/25 outline-none transition-all"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl text-white text-sm placeholder:text-white/25 outline-none transition-all input-interactive"
                       style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
                     />
                   </div>
@@ -203,7 +210,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
                     placeholder="you@example.com"
                     value={email}
                     onChange={e => { setEmail(e.target.value); setLocalError(''); }}
-                    className="w-full pl-10 pr-4 py-3 rounded-xl text-white text-sm placeholder:text-white/25 outline-none transition-all"
+                    className="w-full pl-10 pr-4 py-3 rounded-xl text-white text-sm placeholder:text-white/25 outline-none transition-all input-interactive"
                     style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
                     required
                   />
@@ -219,7 +226,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
                     placeholder="••••••••"
                     value={password}
                     onChange={e => { setPassword(e.target.value); setLocalError(''); }}
-                    className="w-full pl-10 pr-10 py-3 rounded-xl text-white text-sm placeholder:text-white/25 outline-none transition-all"
+                    className="w-full pl-10 pr-10 py-3 rounded-xl text-white text-sm placeholder:text-white/25 outline-none transition-all input-interactive"
                     style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
                     minLength={6}
                     required
@@ -258,7 +265,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
                 whileTap={{ scale: 0.98 }}
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-xl text-white font-semibold text-sm transition-all mt-2 disabled:opacity-60 flex items-center justify-center gap-2"
+                className="w-full py-3 rounded-xl text-white font-semibold text-sm transition-all mt-2 disabled:opacity-60 flex items-center justify-center gap-2 btn-interactive"
                 style={{ background: 'linear-gradient(135deg, #7c3aed, #5b21b6)' }}
               >
                 {loading ? (

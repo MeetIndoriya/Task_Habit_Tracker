@@ -450,10 +450,16 @@ ALTER TABLE "Habits" ALTER COLUMN "ReminderTime" DROP NOT NULL;
 ALTER TABLE "Habits" ALTER COLUMN "ReminderTime" DROP DEFAULT;
 
 -- Migration: Ensure ScheduleDays has all days for existing daily habits
--- Run this to update existing habits that may have NULL schedule_days
+-- Fix 1: Update habits with NULL ScheduleDays
 UPDATE "Habits" 
 SET "ScheduleDays" = '[0,1,2,3,4,5,6]' 
 WHERE "ScheduleType" = 'daily' AND "ScheduleDays" IS NULL;
+
+-- Fix 2: Update daily habits that are missing Sunday (day 0), e.g. '[1,2,3,4,5,6]'
+-- Ensures ALL daily habits use the full 7-day array '[0,1,2,3,4,5,6]'
+UPDATE "Habits"
+SET "ScheduleDays" = '[0,1,2,3,4,5,6]'
+WHERE "ScheduleType" = 'daily' AND "ScheduleDays" != '[0,1,2,3,4,5,6]';
 
 -- Migration: Clear reminder times for habits with reminder disabled
 -- Run this to clean up existing data
