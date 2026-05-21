@@ -73,8 +73,7 @@ export function AppLayout() {
             to={to}
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative nav-item-interactive ${
-                isActive ? 'text-white active' : 'text-white/40 hover:text-white/70'
+              `flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative nav-item-interactive ${isActive ? 'text-white active' : 'text-white/40 hover:text-white/70'
               } ${collapsed ? 'justify-center' : ''}`
             }
             style={({ isActive }) => isActive ? {
@@ -217,7 +216,7 @@ export function AppLayout() {
           <div className="flex items-center gap-3">
             <NotificationPanel />
             {user && (
-              <ProfileDropdown 
+              <ProfileDropdown
                 avatar={user.avatar}
                 name={user.name}
                 email={user.email}
