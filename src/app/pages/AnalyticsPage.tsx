@@ -12,7 +12,7 @@ import { getIconComponent } from '../data/iconLibrary';
 
 const TOOLTIP_STYLE = {
   background: '#1a1a3e',
-  border: '1px solid rgba(124,58,237,0.3)',
+  border: '1px solid var(--accent-glow)',
   borderRadius: 12,
   color: '#e2e8f0',
   fontSize: 12,
@@ -28,7 +28,7 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 }
 
 export default function AnalyticsPage() {
-  const { habits, getHabitsForDate, isCompletedOnDate, getCompletionRateForRange } = useApp();
+  const { habits, getHabitsForDate, isCompletedOnDate, getCompletionRateForRange, accentColor } = useApp();
 
   // Weekly bar chart (last 8 weeks)
   const weeklyData = useMemo(() => {
@@ -95,13 +95,13 @@ export default function AnalyticsPage() {
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
       <div className="mb-8">
         <h1 className="text-white font-bold" style={{ fontSize: '1.75rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Analytics</h1>
-        <p className="text-white/40 text-sm mt-1">Insights into your habit performance</p>
+        <p className="text-white/50 text-sm mt-1">Insights into your habit performance</p>
       </div>
 
       {/* Top Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {[
-          { label: '30-Day Avg Rate', value: `${overallRate}%`, icon: Target, color: '#7c3aed' },
+          { label: '30-Day Avg Rate', value: `${overallRate}%`, icon: Target, color: accentColor },
           { label: 'Total Habits', value: habits.length, icon: Zap, color: '#06b6d4' },
           { label: 'Best Streak', value: `${longestStreakVal}`, icon: Award, color: '#f59e0b' },
           { label: 'Combined Streaks', value: `${totalStreakVal}`, icon: Flame, color: '#ef4444' },
@@ -115,7 +115,7 @@ export default function AnalyticsPage() {
             <Card>
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-white/40 text-xs mb-1">{s.label}</p>
+                  <p className="text-white/50 text-xs mb-1">{s.label}</p>
                   <p className="text-white font-bold text-2xl">{s.value}</p>
                 </div>
                 <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `${s.color}20` }}>
@@ -141,8 +141,8 @@ export default function AnalyticsPage() {
                 <Bar dataKey="rate" radius={[4, 4, 0, 0]} fill="url(#weekBarGrad)" />
                 <defs>
                   <linearGradient id="weekBarGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#7c3aed" />
-                    <stop offset="100%" stopColor="#4f46e5" />
+                    <stop offset="0%" stopColor="var(--accent)" />
+                    <stop offset="100%" stopColor="var(--accent-glow)" />
                   </linearGradient>
                 </defs>
               </BarChart>
@@ -158,15 +158,15 @@ export default function AnalyticsPage() {
               <AreaChart data={dailyTrend}>
                 <defs>
                   <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#7c3aed" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="var(--accent)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                 <XAxis dataKey="date" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 9 }} axisLine={false} tickLine={false} interval={5} />
                 <YAxis tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} domain={[0, 100]} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color: '#fff' }} formatter={(v: any) => [`${v}%`, 'Completion']} />
-                <Area type="monotone" dataKey="rate" stroke="#7c3aed" fill="url(#areaGrad)" strokeWidth={2} dot={false} />
+                <Area type="monotone" dataKey="rate" stroke="var(--accent)" fill="url(#areaGrad)" strokeWidth={2} dot={false} />
               </AreaChart>
             </ResponsiveContainer>
           </Card>
@@ -223,7 +223,7 @@ export default function AnalyticsPage() {
               {habits.slice(0, 4).map(h => (
                 <div key={h.id} className="flex items-center gap-2 text-xs">
                   <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: h.color }} />
-                  <span className="text-white/50 truncate flex-1">{h.name}</span>
+                  <span className="text-white/55 truncate flex-1">{h.name}</span>
                   <span style={{ color: h.color }}>{getCompletionRateForRange(h, 30)}%</span>
                 </div>
               ))}
@@ -252,7 +252,7 @@ export default function AnalyticsPage() {
                   </div>
                   <div className="flex items-end gap-1">
                     <span className="text-2xl font-bold" style={{ color: h.color }}>{h.streak}</span>
-                    <span className="text-white/40 text-xs mb-1">day streak</span>
+                    <span className="text-white/50 text-xs mb-1">day streak</span>
                   </div>
                   <div className="text-xs text-white/30 mt-1">Best: {h.longestStreak}d</div>
                 </div>

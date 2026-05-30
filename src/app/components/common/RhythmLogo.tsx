@@ -32,7 +32,7 @@ export function RhythmLogo({ size = 36, showText = true, textSize = '1.2rem', cl
             fontSize: textSize,
             fontWeight: 800,
             fontFamily: 'Plus Jakarta Sans, sans-serif',
-            background: 'linear-gradient(135deg, #a78bfa, #22d3ee)',
+            background: 'linear-gradient(135deg, var(--accent, #00ed64), var(--brand-green-dark, #00684a))',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             letterSpacing: '-0.02em',

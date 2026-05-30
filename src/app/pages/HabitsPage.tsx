@@ -43,7 +43,7 @@ export default function HabitsPage() {
       <div className="flex items-start justify-between mb-8">
         <div>
           <h1 className="text-white font-bold" style={{ fontSize: '1.75rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>My Habits</h1>
-          <p className="text-white/40 text-sm mt-1">
+          <p className="text-white/50 text-sm mt-1">
             {completedCount} of {habits.length} completed today
           </p>
         </div>
@@ -132,8 +132,8 @@ export default function HabitsPage() {
           style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.08)' }}
         >
           <Sparkles size={36} className="text-violet-400/30 mx-auto mb-3" />
-          <p className="text-white/40 mb-1">No habits found</p>
-          <p className="text-white/20 text-sm">Try adjusting your filters or create a new habit</p>
+          <p className="text-white/50 mb-1">No habits found</p>
+          <p className="text-white/30 text-sm">Try adjusting your filters or create a new habit</p>
           <button
             onClick={() => setModalOpen(true)}
             className="mt-5 px-6 py-2.5 rounded-xl text-white text-sm"
@@ -183,7 +183,7 @@ export default function HabitsPage() {
                   {IC && <IC size={14} style={{ color: h.color }} />}
                   <span className="text-white text-xs font-medium truncate">{h.name}</span>
                 </div>
-                <div className="text-white/40 text-xs mb-1.5">30-day rate</div>
+                <div className="text-white/50 text-xs mb-1.5">30-day rate</div>
                 <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
                   <motion.div
                     initial={{ width: 0 }}

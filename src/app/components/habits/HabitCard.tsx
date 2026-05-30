@@ -61,6 +61,7 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
         background: 'rgba(255,255,255,0.03)',
         border: `1px solid ${isCompleted ? habit.color + '40' : 'rgba(255,255,255,0.07)'}`,
         backdropFilter: 'blur(12px)',
+        ['--habit-accent-color' as any]: habit.color,
       }}
       onClick={() => onViewDetail(habit)}
     >
@@ -190,7 +191,7 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
             </div>
 
             {!compact && habit.description && (
-              <p className="text-white/40 text-xs mt-1 truncate">{habit.description}</p>
+              <p className="text-white/50 text-xs mt-1 truncate">{habit.description}</p>
             )}
 
             <div className="flex items-center justify-between mt-3">
@@ -212,11 +213,11 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
                   );
                 })()}
                 <div className="flex items-center gap-1.5">
-                  <TrendingUp size={12} className="text-white/40" />
-                  <span className="text-xs text-white/40">{rate7}%</span>
+                  <TrendingUp size={12} className="text-white/50" />
+                  <span className="text-xs text-white/50">{rate7}%</span>
                 </div>
               </div>
-              <span className="text-[10px] text-white/30">{scheduleLabel()}</span>
+              <span className="text-[10px] text-white/40">{scheduleLabel()}</span>
             </div>
 
             {/* Progress bar */}

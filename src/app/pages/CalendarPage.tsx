@@ -37,7 +37,7 @@ export default function CalendarPage() {
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-white font-bold" style={{ fontSize: '1.75rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Calendar</h1>
-        <p className="text-white/40 text-sm mt-1">Track your progress over time</p>
+        <p className="text-white/50 text-sm mt-1">Track your progress over time</p>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
@@ -140,7 +140,7 @@ export default function CalendarPage() {
             </div>
 
             {/* Legend */}
-            <div className="px-6 pb-4 flex items-center gap-4 text-xs text-white/40">
+            <div className="px-6 pb-4 flex items-center gap-4 text-xs text-white/50">
               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-emerald-400" /> All done</div>
               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-violet-400" /> Some done</div>
               <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full" style={{ background: 'rgba(255,255,255,0.15)' }} /> Not done</div>
@@ -168,7 +168,7 @@ export default function CalendarPage() {
                       style={{ background: 'linear-gradient(90deg, #7c3aed, #06b6d4)' }}
                     />
                   </div>
-                  <p className="text-white/40 text-xs mt-1">
+                  <p className="text-white/45 text-xs mt-1">
                     {selectedHabits.filter(h => isCompletedOnDate(h, selectedDateStr)).length}/{selectedHabits.length} completed
                   </p>
                 </div>
@@ -273,7 +273,7 @@ export default function CalendarPage() {
               return (
                 <div key={h.id} className="mb-3">
                   <div className="flex justify-between text-xs mb-1">
-                    <span className="text-white/60 truncate">{h.name}</span>
+                    <span className="text-white/65 truncate">{h.name}</span>
                     <span style={{ color: h.color }}>{rate}%</span>
                   </div>
                   <div className="h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>

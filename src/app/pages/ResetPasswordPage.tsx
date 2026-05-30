@@ -68,7 +68,7 @@ export default function ResetPasswordPage() {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             onClick={() => navigate('/login')}
-            className="flex items-center gap-2 text-white/40 hover:text-white/70 mb-8 transition-colors text-sm"
+            className="flex items-center gap-2 text-white/50 hover:text-white/70 mb-8 transition-colors text-sm"
           >
             <ArrowLeft size={16} /> Back to login
           </motion.button>
@@ -89,7 +89,7 @@ export default function ResetPasswordPage() {
             <h1 className="text-white font-bold mb-2" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontSize: '1.35rem' }}>
               Invalid Link
             </h1>
-            <p className="text-white/40 text-sm mb-6">
+            <p className="text-white/50 text-sm mb-6">
               This password reset link is invalid or has expired. Please request a new one.
             </p>
             <motion.button
@@ -131,7 +131,7 @@ export default function ResetPasswordPage() {
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           onClick={() => navigate('/login')}
-          className="flex items-center gap-2 text-white/40 hover:text-white/70 mb-8 transition-colors text-sm"
+          className="flex items-center gap-2 text-white/50 hover:text-white/70 mb-8 transition-colors text-sm"
         >
           <ArrowLeft size={16} /> Back to login
         </motion.button>
@@ -156,7 +156,7 @@ export default function ResetPasswordPage() {
             <h1 className="text-white font-bold mb-1" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontSize: '1.35rem' }}>
               {success ? 'Password Reset!' : 'Create New Password'}
             </h1>
-            <p className="text-white/40 text-sm">
+            <p className="text-white/50 text-sm">
               {success
                 ? 'Your password has been reset successfully'
                 : 'Enter a new password for your account'}

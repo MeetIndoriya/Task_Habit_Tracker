@@ -11,18 +11,18 @@ import { DigestSettingsPanel } from '../components/common/DigestSettingsPanel';
 import { toast } from 'sonner';
 
 const ACCENT_COLORS = [
-  { name: 'Violet', value: '#7c3aed' },
-  { name: 'Indigo', value: '#4f46e5' },
-  { name: 'Cyan', value: '#06b6d4' },
-  { name: 'Emerald', value: '#10b981' },
-  { name: 'Rose', value: '#f43f5e' },
-  { name: 'Amber', value: '#f59e0b' },
+  { name: 'MongoDB Green', value: '#00ed64' },
+  { name: 'Deep Teal', value: '#00684a' },
+  { name: 'Security Purple', value: '#7b3ff2' },
+  { name: 'Search Orange', value: '#fa6e39' },
+  { name: 'Accent Pink', value: '#f06bb8' },
+  { name: 'Cloud Blue', value: '#3d4f9f' },
 ];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mb-6">
-      <h3 className="text-white/40 text-xs uppercase tracking-widest mb-3 px-1">{title}</h3>
+      <h3 className="text-white/50 text-xs uppercase tracking-widest mb-3 px-1">{title}</h3>
       <div className="rounded-2xl overflow-hidden" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
         {children}
       </div>
@@ -40,7 +40,7 @@ function SettingRow({ icon: Icon, label, desc, children, color = '#7c3aed' }: {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-white text-sm">{label}</p>
-        {desc && <p className="text-white/40 text-xs mt-0.5">{desc}</p>}
+        {desc && <p className="text-white/45 text-xs mt-0.5">{desc}</p>}
       </div>
       {children}
     </div>
@@ -64,7 +64,7 @@ function Toggle({ enabled, onChange, color = '#7c3aed' }: { enabled: boolean; on
 }
 
 export default function SettingsPage() {
-  const { user, logout, updateUser, habits, isFirstLogin, accentColor, setAccentColor } = useApp();
+  const { user, logout, updateUser, habits, isFirstLogin, accentColor, setAccentColor, theme, setTheme } = useApp();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState(user?.notifications ?? true);
   const [streakAlerts, setStreakAlerts] = useState(true);
@@ -126,7 +126,7 @@ export default function SettingsPage() {
 
       <div className="mb-8">
         <h1 className="text-white font-bold" style={{ fontSize: '1.75rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Settings</h1>
-        <p className="text-white/40 text-sm mt-1">Manage your account and preferences</p>
+        <p className="text-white/50 text-sm mt-1">Manage your account and preferences</p>
       </div>
 
       {/* Profile Card */}
@@ -180,7 +180,7 @@ export default function SettingsPage() {
             )}
             <div className="flex items-center gap-1.5 mt-1">
               <Mail size={12} className="text-white/40" />
-              <p className="text-white/50 text-sm">{user?.email}</p>
+              <p className="text-white/55 text-sm">{user?.email}</p>
             </div>
           </div>
         </div>
@@ -194,13 +194,13 @@ export default function SettingsPage() {
           ].map(stat => (
             <div key={stat.label} className="text-center">
               <p className="text-white font-bold text-xl">{stat.value}</p>
-              <p className="text-white/40 text-xs mt-0.5">{stat.label}</p>
+              <p className="text-white/50 text-xs mt-0.5">{stat.label}</p>
             </div>
           ))}
         </div>
       </motion.div>
 
-      {/* Appearance - Accent Color only */}
+      {/* Appearance - Theme Mode & Accent Color */}
       <Section title="Appearance">
         <div className="px-5 py-4">
           <div className="flex items-center justify-between mb-3">
@@ -228,7 +228,7 @@ export default function SettingsPage() {
                 key={c.value}
                 title={c.name}
                 onClick={() => setLocalAccentColor(c.value)}
-                className="w-9 h-9 rounded-xl transition-all hover:scale-110 relative flex items-center justify-center"
+                className="w-9 h-9 rounded-xl transition-all hover:scale-110 relative flex items-center justify-center cursor-pointer"
                 style={{
                   background: c.value,
                   border: localAccentColor === c.value ? '2px solid white' : '1px solid rgba(255,255,255,0.1)',
@@ -239,7 +239,7 @@ export default function SettingsPage() {
               </button>
             ))}
           </div>
-          <p className="text-white/25 text-xs mt-3">Personalize the dashboard and UI elements</p>
+          <p className="text-white/35 text-xs mt-3">Personalize the dashboard and UI elements</p>
         </div>
       </Section>
 
@@ -260,7 +260,7 @@ export default function SettingsPage() {
 
       {/* Email Digest Settings */}
       <div className="mb-6">
-        <h3 className="text-white/40 text-xs uppercase tracking-widest mb-3 px-1">Email Digest</h3>
+        <h3 className="text-white/50 text-xs uppercase tracking-widest mb-3 px-1">Email Digest</h3>
         <DigestSettingsPanel />
       </div>
 

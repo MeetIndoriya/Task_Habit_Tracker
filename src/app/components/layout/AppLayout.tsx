@@ -10,6 +10,7 @@ import { format } from 'date-fns';
 import { RhythmLogoMark } from '../common/RhythmLogo';
 import { NotificationPanel } from '../common/NotificationPanel';
 import { ProfileDropdown } from '../common/ProfileDropdown';
+import { LiteShaderBackground } from '../landing/LiteShaderBackground';
 
 const NAV_ITEMS = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -20,7 +21,7 @@ const NAV_ITEMS = [
 ];
 
 export function AppLayout() {
-  const { user, logout } = useApp();
+  const { user, logout, accentColor } = useApp();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -73,12 +74,12 @@ export function AppLayout() {
             to={to}
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative nav-item-interactive ${isActive ? 'text-white active' : 'text-white/40 hover:text-white/70'
+              `flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all group relative nav-item-interactive ${isActive ? 'text-white active' : 'text-white/50 hover:text-white/80'
               } ${collapsed ? 'justify-center' : ''}`
             }
             style={({ isActive }) => isActive ? {
-              background: 'rgba(124,58,237,0.15)',
-              border: '1px solid rgba(124,58,237,0.3)',
+              background: `color-mix(in srgb, ${accentColor} 15%, transparent)`,
+              border: `1px solid color-mix(in srgb, ${accentColor} 30%, transparent)`,
             } : { border: '1px solid transparent' }}
           >
             {({ isActive }) => (
@@ -156,22 +157,25 @@ export function AppLayout() {
   );
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: '#08080f' }}>
+    <div className="flex h-screen overflow-hidden relative" style={{ background: 'var(--background)' }}>
+      {/* Dynamic WebGL satin silk ribbons background */}
+      <LiteShaderBackground />
+
       {/* Desktop Sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 68 : 220 }}
         transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-        className="hidden md:flex flex-col relative flex-shrink-0 h-full overflow-hidden"
-        style={{ borderRight: '1px solid rgba(255,255,255,0.05)' }}
+        className="hidden md:flex flex-col relative flex-shrink-0 h-full overflow-visible bg-sidebar backdrop-blur-xl z-10"
+        style={{ borderRight: '1px solid var(--border)' }}
       >
         <SidebarContent />
         {/* Collapse toggle */}
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="absolute -right-3 top-6 w-6 h-6 rounded-full flex items-center justify-center z-10 transition-colors"
-          style={{ background: '#1a1a3e', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.5)' }}
+          className="absolute -right-3 top-6 w-6 h-6 rounded-full flex items-center justify-center z-10 transition-colors cursor-pointer"
+          style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
           onMouseEnter={(e) => e.currentTarget.style.background = 'var(--accent)'}
-          onMouseLeave={(e) => e.currentTarget.style.background = '#1a1a3e'}
+          onMouseLeave={(e) => e.currentTarget.style.background = 'var(--card)'}
         >
           {collapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
         </button>
@@ -190,8 +194,8 @@ export function AppLayout() {
             <motion.aside
               initial={{ x: -240 }} animate={{ x: 0 }} exit={{ x: -240 }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed left-0 top-0 bottom-0 z-50 w-60 md:hidden"
-              style={{ background: '#0a0a1f', borderRight: '1px solid rgba(255,255,255,0.05)' }}
+              className="fixed left-0 top-0 bottom-0 z-50 w-60 md:hidden bg-sidebar backdrop-blur-xl"
+              style={{ borderRight: '1px solid var(--border)' }}
             >
               <SidebarContent />
             </motion.aside>
@@ -200,7 +204,7 @@ export function AppLayout() {
       </AnimatePresence>
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden relative z-10">
         {/* Top bar */}
         <header
           className="flex items-center justify-between px-4 md:px-6 py-4 flex-shrink-0"

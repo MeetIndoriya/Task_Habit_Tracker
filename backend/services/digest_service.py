@@ -31,18 +31,35 @@ async def send_scheduled_digests():
                     continue
 
                 should_send = False
-                if freq == "daily" and current_time == scheduled_time:
-                    should_send = True
-                elif freq == "weekly" and current_day == scheduled_day and current_time == scheduled_time:
-                    should_send = True
+                if freq == "daily" and current_time >= scheduled_time:
+                    # Check if already sent today (since midnight)
+                    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+                    recent = query_one('''
+                        SELECT "SentAt" FROM "DigestEmails"
+                        WHERE "UserID" = %s AND "SentAt" >= %s
+                        LIMIT 1
+                    ''', [user_id, today_start])
+                    if not recent:
+                        should_send = True
+                elif freq == "weekly" and current_day == scheduled_day and current_time >= scheduled_time:
+                    # Check if already sent in the last 6 days
+                    six_days_ago = now - timedelta(days=6)
+                    recent = query_one('''
+                        SELECT "SentAt" FROM "DigestEmails"
+                        WHERE "UserID" = %s AND "SentAt" >= %s
+                        LIMIT 1
+                    ''', [user_id, six_days_ago])
+                    if not recent:
+                        should_send = True
 
                 if should_send:
-                    recent = query_one('''
+                    # Final safety check to prevent double-sends within a short window
+                    recent_safety = query_one('''
                         SELECT "SentAt" FROM "DigestEmails"
                         WHERE "UserID" = %s AND "SentAt" > NOW() - INTERVAL '5 minutes'
                         LIMIT 1
                     ''', [user_id])
-                    if not recent:
+                    if not recent_safety:
                         await process_user_digest(user_id)
 
         except Exception as e:

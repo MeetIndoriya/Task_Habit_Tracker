@@ -140,7 +140,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
         <motion.button
           initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
           onClick={() => navigate('/')}
-          className="flex items-center gap-2 text-white/40 hover:text-white/70 mb-8 transition-colors text-sm"
+          className="flex items-center gap-2 text-white/50 hover:text-white/70 mb-8 transition-colors text-sm"
         >
           <ArrowLeft size={16} /> Back to home
         </motion.button>
@@ -172,7 +172,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
             <h1 className="text-white font-bold mb-1" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif', fontSize: '1.35rem' }}>
               {mode === 'signin' ? 'Welcome back' : 'Create your account'}
             </h1>
-            <p className="text-white/40 text-sm">
+            <p className="text-white/50 text-sm">
               {mode === 'signin'
                 ? 'Sign in to continue your habit journey'
                 : 'Start building better habits today'}
@@ -287,7 +287,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
             
 
             <div className="text-center mt-5">
-              <span className="text-white/40 text-sm">
+              <span className="text-white/50 text-sm">
                 {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
               </span>
               <button

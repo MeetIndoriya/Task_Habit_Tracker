@@ -194,6 +194,8 @@ interface AppContextType {
   // UI State
   accentColor: string;
   setAccentColor: (color: string) => void;
+  theme: 'dark' | 'luxury-light';
+  setTheme: (theme: 'dark' | 'luxury-light') => void;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -217,7 +219,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Load accent color from localStorage or use default
   const [accentColor, setAccentColorState] = useState(() => {
-    return localStorage.getItem('rhythm_accent') || '#7c3aed';
+    return localStorage.getItem('rhythm_accent') || '#00ed64';
   });
 
   const setAccentColor = useCallback((color: string) => {
@@ -225,12 +227,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('rhythm_accent', color);
   }, []);
 
-  // Force dark mode always and apply accent color CSS variables
+  // Theme is locked to dark mode by default
+  const theme = 'dark';
+  const setTheme = useCallback((newTheme: 'dark' | 'luxury-light') => {
+    // Keep it strictly dark mode
+  }, []);
+
+  // Apply dark class and accent color CSS variables dynamically
   useEffect(() => {
     document.documentElement.classList.add('dark');
-    document.documentElement.classList.remove('light');
+    document.documentElement.classList.remove('luxury-light');
+    document.documentElement.style.colorScheme = 'dark';
     
-    // Apply accent color as a CSS variable globally
     document.documentElement.style.setProperty('--accent', accentColor);
     document.documentElement.style.setProperty('--accent-glow', `${accentColor}40`);
     document.documentElement.style.setProperty('--accent-bg', `${accentColor}20`);
@@ -502,6 +510,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addHabit, updateHabit, deleteHabit, toggleCompletion,
       getHabitsForDate, isCompletedOnDate, getCompletionRateForRange,
       accentColor, setAccentColor,
+      theme, setTheme,
     }}>
       {children}
     </AppContext.Provider>

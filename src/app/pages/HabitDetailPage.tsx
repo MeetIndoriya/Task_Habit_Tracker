@@ -115,7 +115,7 @@ export default function HabitDetailPage() {
       <div className="flex items-center justify-between mb-6">
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-white/40 hover:text-white/70 transition-colors text-sm"
+          className="flex items-center gap-2 text-white/50 hover:text-white/70 transition-colors text-sm"
         >
           <ArrowLeft size={16} /> Back
         </button>
@@ -165,14 +165,14 @@ export default function HabitDetailPage() {
                 {habit.category}
               </span>
             </div>
-            <p className="text-white/50 text-sm mb-4">{habit.description || 'No description'}</p>
+            <p className="text-white/55 text-sm mb-4">{habit.description || 'No description'}</p>
             <div className="flex flex-wrap items-center gap-4">
               <StreakBadge streak={habit.streak} />
-              <div className="flex items-center gap-1.5 text-sm text-white/50">
+              <div className="flex items-center gap-1.5 text-sm text-white/55">
                 <Calendar size={14} />
                 <span>{scheduleText()}</span>
               </div>
-              <div className="flex items-center gap-1.5 text-sm text-white/50">
+              <div className="flex items-center gap-1.5 text-sm text-white/55">
                 <Award size={14} />
                 <span>Best: {habit.longestStreak}d</span>
               </div>

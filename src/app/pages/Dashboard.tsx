@@ -24,8 +24,8 @@ const GREET = () => {
 function CustomTooltip({ active, payload, label }: any) {
   if (active && payload && payload.length) {
     return (
-      <div className="px-3 py-2 rounded-xl text-xs" style={{ background: '#1a1a3e', border: '1px solid rgba(124,58,237,0.3)', color: '#fff' }}>
-        <div>{label}</div>
+      <div className="px-3 py-2 rounded-xl text-xs" style={{ background: 'rgba(15,15,30,0.95)', border: '1px solid var(--accent-glow)', color: '#fff', backdropFilter: 'blur(8px)' }}>
+        <div className="text-white/60">{label}</div>
         <div className="font-bold" style={{ color: 'var(--accent)' }}>{payload[0].value}% done</div>
       </div>
     );
@@ -34,7 +34,7 @@ function CustomTooltip({ active, payload, label }: any) {
 }
 
 export default function Dashboard() {
-  const { user, habits, getHabitsForDate, isCompletedOnDate, toggleCompletion, getCompletionRateForRange, isFirstLogin } = useApp();
+  const { user, habits, getHabitsForDate, isCompletedOnDate, toggleCompletion, getCompletionRateForRange, isFirstLogin, accentColor } = useApp();
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
@@ -71,6 +71,45 @@ export default function Dashboard() {
     ? habits.reduce((best, h) => (h.streak || 0) > (best.streak || 0) ? h : best, habits[0])
     : null;
 
+  const username = user?.name || 'Friend';
+  const nameLetters = useMemo(() => Array.from(username), [username]);
+
+  const letterContainerVariants = {
+    initial: {},
+    animate: {
+      transition: {
+        staggerChildren: 0.06,
+        delayChildren: 0.15,
+      }
+    }
+  };
+
+  const letterItemVariants = {
+    initial: { 
+      opacity: 0,
+      y: 6,
+      filter: "drop-shadow(0 0 0px rgba(0,0,0,0))"
+    },
+    animate: { 
+      opacity: 1, 
+      y: 0,
+      filter: [
+        "drop-shadow(0 0 0px rgba(0,0,0,0))",
+        "drop-shadow(0 0 20px var(--accent))",
+        "drop-shadow(0 2px 8px var(--accent-glow))"
+      ],
+      transition: {
+        y: { type: "spring", stiffness: 300, damping: 14 },
+        filter: {
+          duration: 1.4,
+          times: [0, 0.4, 1],
+          ease: "easeOut"
+        },
+        opacity: { duration: 0.4 }
+      }
+    }
+  };
+
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
       {/* Tutorial Modal - shows on first login */}
@@ -79,11 +118,39 @@ export default function Dashboard() {
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-8 flex items-start justify-between">
         <div>
-          <p className="text-white/40 text-sm mb-1">{format(today, 'EEEE, MMMM d')}</p>
-          <h1 className="text-white font-bold" style={{ fontSize: '1.75rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
-            {GREET()}, {user?.name || 'Friend'} 👋
+          <p className="text-white/45 text-sm mb-1">{format(today, 'EEEE, MMMM d')}</p>
+          <h1 className="flex flex-wrap items-baseline gap-x-3 gap-y-2 select-none" style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}>
+            <span className="text-white/45 font-light text-2xl tracking-normal">{GREET()},</span>
+            <motion.span
+              className="inline-flex font-black cursor-default pr-1 text-4xl"
+              variants={letterContainerVariants}
+              initial="initial"
+              animate="animate"
+            >
+              {nameLetters.map((char, idx) => (
+                <motion.span
+                  key={idx}
+                  variants={letterItemVariants}
+                  className="animated-cool-username inline-block"
+                >
+                  {char === ' ' ? '\u00A0' : char}
+                </motion.span>
+              ))}
+            </motion.span>
+            <motion.span 
+              className="inline-block origin-bottom-right text-3xl"
+              animate={{ rotate: [0, 14, -8, 14, -4, 10, 0] }}
+              transition={{
+                duration: 2.5,
+                ease: "easeInOut",
+                repeat: Infinity,
+                repeatDelay: 1
+              }}
+            >
+              👋
+            </motion.span>
           </h1>
-          <p className="text-white/40 text-sm mt-1">
+          <p className="text-white text-sm mt-1">
             {completedToday.length === todayHabits.length && todayHabits.length > 0
               ? '🎉 All done for today! You\'re crushing it.'
               : todayHabits.length === 0
@@ -106,7 +173,7 @@ export default function Dashboard() {
       {/* Stats Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
-          { label: "Today's Progress", value: `${completionRate}%`, sub: `${completedToday.length}/${todayHabits.length} habits`, icon: Target, color: '#7c3aed', ring: completionRate },
+          { label: "Today's Progress", value: `${completionRate}%`, sub: `${completedToday.length}/${todayHabits.length} habits`, icon: Target, color: accentColor, ring: completionRate },
           { label: 'Total Streaks', value: `${totalStreak}`, sub: 'across all habits', icon: Flame, color: '#ef4444', ring: null },
           { label: 'Longest Streak', value: `${longestStreak}`, sub: 'personal best', icon: TrendingUp, color: '#f59e0b', ring: null },
           { label: 'Active Habits', value: habits.length.toString(), sub: 'being tracked', icon: CheckCircle2, color: '#10b981', ring: null },
@@ -124,13 +191,13 @@ export default function Dashboard() {
               e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
             }}
             className="p-5 rounded-2xl relative overflow-hidden card-interactive"
-            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.15)' }}
           >
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-white/40 text-xs mb-1">{stat.label}</p>
+                <p className="text-white/45 text-xs mb-1">{stat.label}</p>
                 <p className="text-white font-bold text-2xl">{stat.value}</p>
-                <p className="text-white/30 text-xs mt-1">{stat.sub}</p>
+                <p className="text-white/35 text-xs mt-1">{stat.sub}</p>
               </div>
               {stat.ring !== null ? (
                 <ProgressRing progress={stat.ring} size={52} strokeWidth={4} color={stat.color}>
@@ -162,7 +229,7 @@ export default function Dashboard() {
                   style={{ background: 'var(--accent)' }}
                 />
               </div>
-              <span className="text-xs text-white/40">{completionRate}%</span>
+              <span className="text-xs text-white/45">{completionRate}%</span>
             </div>
           </div>
 
@@ -171,10 +238,10 @@ export default function Dashboard() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               className="text-center py-16 rounded-2xl"
-              style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.1)' }}
+              style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.18)' }}
             >
               <Sparkles size={32} className="text-violet-400/40 mx-auto mb-3" />
-              <p className="text-white/40 mb-4">No habits scheduled for today</p>
+              <p className="text-white/45 mb-4">No habits scheduled for today</p>
               <button
                 onClick={() => setModalOpen(true)}
                 className="px-5 py-2 rounded-xl text-white text-sm"
@@ -203,7 +270,7 @@ export default function Dashboard() {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => { setEditingHabit(null); setModalOpen(true); }}
-            className="mt-4 w-full py-3 rounded-2xl text-white/40 hover:text-white/60 text-sm flex items-center justify-center gap-2 transition-colors md:hidden"
+            className="mt-4 w-full py-3 rounded-2xl text-white/45 hover:text-white/65 text-sm flex items-center justify-center gap-2 transition-colors md:hidden"
             style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(255,255,255,0.1)' }}
           >
             <Plus size={16} /> Add habit
@@ -218,12 +285,12 @@ export default function Dashboard() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.3 }}
             className="p-5 rounded-2xl"
-            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.15)' }}
           >
             <h3 className="text-white font-semibold text-sm mb-4">Weekly Progress</h3>
             <ResponsiveContainer width="100%" height={120}>
               <BarChart data={weeklyData} barSize={20}>
-                <XAxis dataKey="day" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="day" tick={{ fill: 'rgba(255,255,255,0.35)', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
                 <Bar dataKey="rate" radius={[4, 4, 0, 0]}
                   fill="url(#barGrad)"
@@ -245,15 +312,15 @@ export default function Dashboard() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.4 }}
               className="p-5 rounded-2xl cursor-pointer"
-              style={{ background: `${bestStreak.color}12`, border: `1px solid ${bestStreak.color}25` }}
+              style={{ background: `${bestStreak.color}12`, border: `1px solid ${bestStreak.color}45` }}
               onClick={() => navigate(`/habit/${bestStreak.id}`)}
             >
-              <p className="text-white/40 text-xs mb-3 flex items-center gap-1.5"><Flame size={12} className="text-orange-400" /> Best streak</p>
+              <p className="text-white/45 text-xs mb-3 flex items-center gap-1.5"><Flame size={12} className="text-orange-400" /> Best streak</p>
               <div className="flex items-center gap-3">
                 {(() => { const IC = getIconComponent(bestStreak.icon); return IC ? <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${bestStreak.color}25` }}><IC size={20} style={{ color: bestStreak.color }} /></div> : null; })()}
                 <div>
                   <p className="text-white font-semibold text-sm">{bestStreak.name}</p>
-                  <p className="text-white/40 text-xs mt-0.5">{bestStreak.streak} day streak 🔥</p>
+                  <p className="text-white/45 text-xs mt-0.5">{bestStreak.streak} day streak 🔥</p>
                 </div>
               </div>
             </motion.div>
@@ -265,7 +332,7 @@ export default function Dashboard() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.5 }}
             className="p-5 rounded-2xl"
-            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.15)' }}
           >
             <h3 className="text-white font-semibold text-sm mb-3">Quick Access</h3>
             <div className="space-y-2">
@@ -326,14 +393,14 @@ export default function Dashboard() {
               >
                 Habitry
               </p>
-              <p className="text-xs mt-0.5 text-white/40">
+              <p className="text-xs mt-0.5 text-white/45">
                 Build the habits that build you
               </p>
             </div>
           </div>
 
           {/* Links */}
-          <div className="flex gap-6 text-sm text-white/40">
+          <div className="flex gap-6 text-sm text-white/45">
             <a href="#" className="hover:text-white transition-colors">Support</a>
             <a href="#" className="hover:text-white transition-colors">Privacy</a>
             <a href="#" className="hover:text-white transition-colors">Terms</a>
