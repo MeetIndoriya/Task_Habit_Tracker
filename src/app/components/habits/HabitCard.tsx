@@ -56,7 +56,7 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
         e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
         e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
       }}
-      className="relative rounded-2xl cursor-pointer group overflow-hidden card-interactive"
+      className="relative rounded-2xl cursor-pointer group card-interactive"
       style={{
         background: 'rgba(255,255,255,0.03)',
         border: `1px solid ${isCompleted ? habit.color + '40' : 'rgba(255,255,255,0.07)'}`,

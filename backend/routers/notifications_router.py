@@ -29,9 +29,9 @@ class NotificationResponse(BaseModel):
 
 class DigestSettingsBody(BaseModel):
     enabled: bool
-    frequency: str
-    day_of_week: Optional[int] = None
-    time: Optional[str] = None
+    frequency: str = Field(..., pattern=r'^(weekly|daily)$')
+    day_of_week: Optional[int] = Field(default=None, ge=0, le=6)
+    time: Optional[str] = Field(default=None, pattern=r'^\d{2}:\d{2}$')
 
 
 # ── GET /api/notifications ────────────────────────────────────
@@ -41,7 +41,7 @@ async def get_notifications(current_user: dict = Depends(get_current_user)) -> L
     """Returns all notifications for the authenticated user."""
     rows = query('''
         SELECT "NotificationID", "UserID", "Type", "Title", "Message", "IsRead", "HabitID", "CreatedAt"
-        FROM "Notifications" WHERE "UserID" = %s ORDER BY "CreatedAt" DESC
+        FROM "Notifications" WHERE "UserID" = %s ORDER BY "CreatedAt" DESC LIMIT 200
     ''', [current_user["sub"]])
 
     return [

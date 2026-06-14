@@ -3,12 +3,18 @@ routers/habits_router.py
 CRUD endpoints for habits: /api/habits/*
 """
 import json
+import re
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 from auth import get_current_user
 from database import query, query_one, execute
+
+# UUID format regex for path parameter validation
+UUID_REGEX = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.IGNORECASE)
+DATE_REGEX = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+COLOR_HEX_REGEX = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 router = APIRouter(prefix="/api/habits", tags=["Habits"])
 
@@ -79,14 +85,21 @@ async def get_habits(current_user: dict = Depends(get_current_user)):
 
 class CreateHabitBody(BaseModel):
     name:             str   = Field(..., min_length=1, max_length=200)
-    description:      str   = ""
-    icon:             str   = "Star"
-    color:            str   = "#7c3aed"
-    category:         str   = "Mind"
-    schedule_type:    str   = "daily"
+    description:      str   = Field(default="", max_length=1000)
+    icon:             str   = Field(default="Star", max_length=50)
+    color:            str   = Field(default="#7c3aed", max_length=7)
+    category:         str   = Field(default="Mind", max_length=50)
+    schedule_type:    str   = Field(default="daily", pattern=r'^(daily|weekly|custom)$')
     schedule_days:    Optional[list[int]] = None
     reminder_enabled: bool  = False
-    reminder_time:    str   = "08:00"
+    reminder_time:    str   = Field(default="08:00", pattern=r'^\d{2}:\d{2}$')
+
+    @field_validator('color')
+    @classmethod
+    def validate_color(cls, v: str) -> str:
+        if not COLOR_HEX_REGEX.match(v):
+            raise ValueError('Color must be a valid hex color code (e.g. #7c3aed)')
+        return v
 
 @router.post("", status_code=201)
 async def create_habit(
@@ -243,7 +256,7 @@ async def delete_habit(
 # ── POST /api/habits/{habit_id}/toggle ───────────────────────
 
 class ToggleBody(BaseModel):
-    date: str  # YYYY-MM-DD
+    date: str = Field(..., pattern=r'^\d{4}-\d{2}-\d{2}$')  # YYYY-MM-DD
 
 @router.post("/{habit_id}/toggle")
 async def toggle_completion(
@@ -252,6 +265,9 @@ async def toggle_completion(
     current_user: dict = Depends(get_current_user),
 ):
     """Toggles a habit completion for a given date."""
+    # Validate habit_id is a UUID
+    if not UUID_REGEX.match(habit_id):
+        raise HTTPException(status_code=400, detail="Invalid habit ID format")
     # Verify ownership
     existing = query_one('''
         SELECT "HabitID" FROM "Habits"

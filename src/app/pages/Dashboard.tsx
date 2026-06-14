@@ -85,7 +85,7 @@ export default function Dashboard() {
     }
   };
 
-  const letterItemVariants = {
+  const letterItemVariants: any = {
     initial: { 
       opacity: 0,
       y: 6,

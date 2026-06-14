@@ -40,6 +40,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
   const [resetLoading, setResetLoading] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   // Automatically open the modal if we have a reset token
   useEffect(() => {
@@ -52,8 +53,13 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
 
   const validate = (): string | null => {
     if (!email.trim())        return 'Please enter your email address.';
-    if (password.length < 6)  return 'Password must be at least 6 characters.';
-    if (mode === 'signup' && !name.trim()) return 'Please enter your full name.';
+    if (password.length < 8)  return 'Password must be at least 8 characters.';
+    if (mode === 'signup') {
+      if (!name.trim()) return 'Please enter your full name.';
+      if (!/[A-Z]/.test(password)) return 'Password must contain at least one uppercase letter.';
+      if (!/[a-z]/.test(password)) return 'Password must contain at least one lowercase letter.';
+      if (!/[0-9]/.test(password)) return 'Password must contain at least one digit.';
+    }
     return null;
   };
 

@@ -4,8 +4,10 @@ User profile endpoints: /api/user/*
 """
 import os
 import asyncio
+import html
+from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional
 from auth import get_current_user
 from database import query, query_one, execute
@@ -39,10 +41,10 @@ async def get_profile(current_user: dict = Depends(get_current_user)):
 # ── PUT /api/user/profile ─────────────────────────────────────
 
 class UpdateProfileBody(BaseModel):
-    name:           Optional[str]  = None
-    avatar:         Optional[str]  = None
+    name:           Optional[str]  = Field(default=None, max_length=100)
+    avatar:         Optional[str]  = Field(default=None, max_length=500)
     notifications:  Optional[bool] = None
-    week_starts_on: Optional[int]  = None
+    week_starts_on: Optional[int]  = Field(default=None, ge=0, le=1)
 
 @router.put("/profile")
 async def update_profile(
@@ -53,8 +55,15 @@ async def update_profile(
     sets = []
     params = []
     if body.name is not None:
-        sets.append('"Name" = %s'); params.append(body.name)
+        sanitized_name = html.escape(body.name.strip())
+        if not sanitized_name or len(sanitized_name) < 1:
+            raise HTTPException(status_code=400, detail="Name cannot be empty.")
+        sets.append('"Name" = %s'); params.append(sanitized_name)
     if body.avatar is not None:
+        # Validate avatar URL scheme
+        parsed = urlparse(body.avatar)
+        if parsed.scheme not in ('http', 'https', ''):
+            raise HTTPException(status_code=400, detail="Invalid avatar URL.")
         sets.append('"Avatar" = %s'); params.append(body.avatar)
     if body.notifications is not None:
         sets.append('"Notifications" = %s'); params.append(body.notifications)

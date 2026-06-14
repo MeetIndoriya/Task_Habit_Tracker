@@ -277,7 +277,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           email:        profile.email,
           avatar:       profile.avatar,
           notifications: profile.notifications,
-          weekStartsOn: profile.weekStartsOn,
+          weekStartsOn: profile.weekStartsOn as 0 | 1,
         });
         await loadHabits();
       } catch (_) {
@@ -319,7 +319,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       email:        res.email,
       avatar:       res.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(res.name)}&background=7c3aed&color=fff`,
       notifications: res.notifications,
-      weekStartsOn: res.week_starts_on,
+      weekStartsOn: res.week_starts_on as 0 | 1,
     });
     setIsFirstLogin(firstLogin || res.is_first_login);
     setAuthError(null);
@@ -367,7 +367,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const updateUser = async (changes: Partial<UserProfile>) => {
     if (!user) return;
     // Optimistic update
-    setUser(prev => prev ? { ...prev, ...changes } : prev);
+    setUser(prev => prev ? { ...prev, ...changes, weekStartsOn: changes.weekStartsOn ?? prev.weekStartsOn } : prev);
     try {
       const updated = await userApi.updateProfile({
         name:           changes.name,
@@ -375,7 +375,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         notifications:  changes.notifications,
         week_starts_on: changes.weekStartsOn,
       });
-      setUser(prev => prev ? { ...prev, ...updated } : prev);
+      setUser(prev => prev ? { ...prev, ...updated, weekStartsOn: updated.weekStartsOn as 0 | 1 } : prev);
     } catch (e) {
       console.error('Failed to update profile:', e);
       // We should ideally revert the optimistic update here if it failed

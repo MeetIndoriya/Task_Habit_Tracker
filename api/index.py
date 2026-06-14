@@ -43,8 +43,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in origins],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 # Security headers
@@ -54,8 +54,10 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if request.url.scheme == "https":
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
     return response
 
 # Include routers
@@ -81,11 +83,15 @@ async def api_root():
     return {"message": "Habitry Habit Tracker API", "docs": "/api/docs"}
 
 # Global error handler
+import logging
+logger = logging.getLogger("habitry")
+
 @app.exception_handler(Exception)
 async def global_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
     return JSONResponse(
         status_code=500,
-        content={"detail": f"Internal server error: {str(exc)}"},
+        content={"detail": "An internal server error occurred. Please try again later."},
     )
 
 # Vercel serverless handler — Mangum wraps ASGI for AWS Lambda / Vercel

@@ -22,6 +22,8 @@ export function clearToken() {
 
 // ── Base request ──────────────────────────────────────────────
 
+const REQUEST_TIMEOUT_MS = 30_000; // 30 second timeout
+
 async function request<T = unknown>(
   endpoint: string,
   options: RequestInit = {}
@@ -33,23 +35,43 @@ async function request<T = unknown>(
     ...(options.headers as Record<string, string>),
   };
 
-  const res = await fetch(`${BASE}${endpoint}`, { 
-    ...options, 
-    headers,
-    cache: 'no-store' 
-  });
+  // Add timeout via AbortController
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  if (!res.ok) {
-    let msg = `Request failed (${res.status})`;
-    try {
-      const err = await res.json();
-      msg = err.detail || msg;
-    } catch (_) {}
-    throw new Error(msg);
+  try {
+    const res = await fetch(`${BASE}${endpoint}`, { 
+      ...options, 
+      headers,
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      // Auto-clear token and redirect on authentication failure
+      if (res.status === 401) {
+        clearToken();
+      }
+
+      let msg = `Request failed (${res.status})`;
+      try {
+        const err = await res.json();
+        // Sanitize error: never display raw server internals to user
+        msg = typeof err.detail === 'string' ? err.detail : msg;
+      } catch (_) {}
+      throw new Error(msg);
+    }
+
+    if (res.status === 204) return undefined as T;
+    return res.json() as Promise<T>;
+  } catch (err: any) {
+    if (err.name === 'AbortError') {
+      throw new Error('Request timed out. Please check your connection and try again.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  if (res.status === 204) return undefined as T;
-  return res.json() as Promise<T>;
 }
 
 // ── Types ─────────────────────────────────────────────────────

@@ -9,8 +9,10 @@ from datetime import datetime, timedelta
 from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, EmailStr, Field
 from database import query, query_one, execute, execute_returning
-from auth import hash_password, verify_password, create_access_token, create_password_reset_token, decode_password_reset_token, get_current_user
+from auth import hash_password, verify_password, create_access_token, create_password_reset_token, decode_password_reset_token, get_current_user, validate_password_strength
 from email_service import send_password_reset_email
+import re
+import html
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
@@ -20,7 +22,7 @@ router = APIRouter(prefix="/api/auth", tags=["Auth"])
 class RegisterRequest(BaseModel):
     name:     str       = Field(..., min_length=1, max_length=100)
     email:    EmailStr
-    password: str       = Field(..., min_length=6, max_length=128)
+    password: str       = Field(..., min_length=8, max_length=128)
 
 class LoginRequest(BaseModel):
     email:    EmailStr
@@ -31,7 +33,7 @@ class RequestPasswordResetRequest(BaseModel):
 
 class ResetPasswordRequest(BaseModel):
     token:    str       = Field(..., min_length=1)
-    password: str       = Field(..., min_length=6, max_length=128)
+    password: str       = Field(..., min_length=8, max_length=128)
 
 class AuthResponse(BaseModel):
     token:      str
@@ -70,6 +72,22 @@ async def register(body: RegisterRequest):
     """Register a new user."""
     email_lower = body.email.lower()
 
+    # Validate password strength
+    pw_error = validate_password_strength(body.password)
+    if pw_error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=pw_error,
+        )
+
+    # Sanitize user name to prevent XSS via stored name
+    sanitized_name = html.escape(body.name.strip())
+    if not sanitized_name:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Name cannot be empty.",
+        )
+
     # Check for duplicate email
     existing = query_one('SELECT "UserID" FROM "Users" WHERE LOWER("Email") = LOWER(%s)', [email_lower])
     if existing:
@@ -80,7 +98,7 @@ async def register(body: RegisterRequest):
 
     pw_hash = hash_password(body.password)
     avatar = (
-        f"https://ui-avatars.com/api/?name={body.name.replace(' ', '+')}"
+        f"https://ui-avatars.com/api/?name={sanitized_name.replace(' ', '+')}"
         "&background=7c3aed&color=fff&size=128"
     )
     new_user_id = str(uuid4())
@@ -88,7 +106,7 @@ async def register(body: RegisterRequest):
     execute('''
         INSERT INTO "Users" ("UserID", "Name", "Email", "PasswordHash", "Avatar")
         VALUES (%s, %s, %s, %s, %s)
-    ''', [new_user_id, body.name, email_lower, pw_hash, avatar])
+    ''', [new_user_id, sanitized_name, email_lower, pw_hash, avatar])
 
     # Seed default habits
     _seed_default_habits(new_user_id)
@@ -223,7 +241,7 @@ async def request_password_reset(body: RequestPasswordResetRequest):
 
     return {
         "success": True,
-        "message": "Password reset link has been sent to your email. Check your inbox! (Also check spam folder)",
+        "message": "If an account with this email exists, a password reset link has been sent. Check your inbox (and spam folder).",
     }
 
 
@@ -244,6 +262,14 @@ async def reset_password(body: ResetPasswordRequest):
         )
 
     pw_hash = hash_password(body.password)
+
+    # Enforce password strength on reset
+    pw_error = validate_password_strength(body.password)
+    if pw_error:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=pw_error,
+        )
 
     # Check user exists
     existing = query_one('SELECT "UserID" FROM "Users" WHERE "UserID" = %s AND "IsActive" = TRUE', [user_id])

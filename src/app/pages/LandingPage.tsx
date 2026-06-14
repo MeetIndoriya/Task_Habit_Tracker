@@ -106,6 +106,7 @@ function LegalModal({ isOpen, onClose, title, content }: { isOpen: boolean, onCl
 
 /* ── Interactive Dashboard Mockup ────────────────────── */
 function DashboardMockup() {
+  const navigate = useNavigate();
   const accentColor = '#00ed64'; // Fixed to Neon Emerald for the Landing Page
 
   // Simulated habits list with toggles

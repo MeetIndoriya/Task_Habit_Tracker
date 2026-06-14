@@ -4,6 +4,7 @@ build
 .env
 .env.local
 .env.*.local
+backend/.env
 .vercel
 *.log
 .DS_Store

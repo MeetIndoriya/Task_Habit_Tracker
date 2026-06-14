@@ -199,7 +199,7 @@ export default function AnalyticsPage() {
                     }
                     return null;
                   }} />
-                  <Bar dataKey="rate" radius={[0, 4, 4, 0]} background={{ fill: 'rgba(255,255,255,0.05)', radius: [0, 4, 4, 0] }}>
+                  <Bar dataKey="rate" radius={[0, 4, 4, 0] as any} background={{ fill: 'rgba(255,255,255,0.05)', radius: [0, 4, 4, 0] as any }}>
                     {habitBars.map((entry, index) => (
                       <Cell key={index} fill={entry.color} />
                     ))}

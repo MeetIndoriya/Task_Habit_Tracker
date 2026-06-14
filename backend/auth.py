@@ -18,8 +18,13 @@ if not SECRET_KEY:
     if os.getenv("VERCEL"):
         raise RuntimeError("JWT_SECRET environment variable is required in production")
     SECRET_KEY = "this_is_rhythm_dev_secret_key"
+elif len(SECRET_KEY) < 32:
+    import warnings
+    warnings.warn("JWT_SECRET is shorter than 32 characters. Use a longer, random secret for production.", stacklevel=2)
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))  # 7 days
+JWT_ISSUER = "habitry-api"
+JWT_AUDIENCE = "habitry-app"
 
 # Password hashing with bcrypt (pre-built wheels, serverless-friendly)
 # Argon2 listed as fallback to verify passwords hashed before migration
@@ -50,6 +55,18 @@ def verify_password(plain: str, hashed: str) -> bool:
     """Verify a password against its bcrypt hash."""
     return pwd_ctx.verify(plain, hashed)
 
+def validate_password_strength(password: str) -> str | None:
+    """Returns an error message if the password is weak, None if strong."""
+    if len(password) < 8:
+        return "Password must be at least 8 characters long."
+    if not any(c.isupper() for c in password):
+        return "Password must contain at least one uppercase letter."
+    if not any(c.islower() for c in password):
+        return "Password must contain at least one lowercase letter."
+    if not any(c.isdigit() for c in password):
+        return "Password must contain at least one digit."
+    return None
+
 # ── JWT utilities ─────────────────────────────────────────────
 
 def create_access_token(user_id: str, email: str) -> str:
@@ -58,25 +75,31 @@ def create_access_token(user_id: str, email: str) -> str:
         "sub":   user_id,
         "email": email,
         "exp":   expire,
+        "iss":   JWT_ISSUER,
+        "aud":   JWT_AUDIENCE,
+        "iat":   datetime.now(timezone.utc),
     }
     return pyjwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def create_password_reset_token(email: str, user_id: str) -> str:
-    """Create a password reset token valid for 5 minutes."""
-    expire = datetime.now(timezone.utc) + timedelta(minutes=5)
+    """Create a password reset token valid for 10 minutes."""
+    expire = datetime.now(timezone.utc) + timedelta(minutes=10)
     payload = {
         "sub":      user_id,
         "email":    email,
         "type":     "password_reset",
         "exp":      expire,
+        "iss":      JWT_ISSUER,
+        "aud":      JWT_AUDIENCE,
+        "iat":      datetime.now(timezone.utc),
     }
     return pyjwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
 def decode_token(token: str) -> dict:
     try:
-        payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], issuer=JWT_ISSUER, audience=JWT_AUDIENCE)
         return payload
     except pyjwt.PyJWTError:
         raise HTTPException(
@@ -88,7 +111,7 @@ def decode_token(token: str) -> dict:
 def decode_password_reset_token(token: str) -> dict:
     """Decode and validate a password reset token."""
     try:
-        payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], issuer=JWT_ISSUER, audience=JWT_AUDIENCE)
         if payload.get("type") != "password_reset":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
