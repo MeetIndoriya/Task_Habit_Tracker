@@ -702,12 +702,12 @@ export default function LandingPage() {
                 </a>
               </li>
               <li>
-                <button 
+                <a
                   onClick={() => setChangelogOpen(true)}
                   className="hover:text-[var(--accent)] transition-colors cursor-pointer"
                 >
                   Changelog
-                </button>
+                </a>
               </li>
             </ul>
           </div>
