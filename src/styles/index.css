@@ -95,7 +95,7 @@ select option {
   left: 0;
   width: 0;
   height: 2.5px;
-  background: linear-gradient(90deg, #00ed64, #00684a);
+  background: linear-gradient(90deg, var(--accent, #00ed64), color-mix(in srgb, var(--accent, #00ed64) 40%, #000000));
   transition: width 0.3s cubic-bezier(0.65, 0, 0.35, 1);
   border-radius: 2px;
 }
@@ -287,7 +287,7 @@ select option {
   content: '';
   position: absolute;
   inset: -1.2px;
-  background: linear-gradient(135deg, var(--accent, #00ed64), #00684a, var(--accent, #00ed64));
+  background: linear-gradient(135deg, var(--accent, #00ed64), color-mix(in srgb, var(--accent, #00ed64) 40%, #000000), var(--accent, #00ed64));
   background-size: 200% 200%;
   animation: gradient-shift 4s ease infinite;
   border-radius: inherit;
@@ -314,7 +314,7 @@ select option {
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 
     0 24px 64px rgba(0, 30, 43, 0.4),
-    0 0 32px rgba(0, 237, 100, 0.08),
+    0 0 32px var(--accent-glow, rgba(0, 237, 100, 0.08)),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
@@ -323,7 +323,7 @@ select option {
   border: 1px solid rgba(0, 30, 43, 0.08);
   box-shadow: 
     0 24px 64px rgba(0, 30, 43, 0.06),
-    0 0 32px rgba(0, 104, 74, 0.04);
+    0 0 32px var(--accent-glow, rgba(0, 104, 74, 0.04));
 }
 
 /* 11. Stats glow bar */
@@ -348,14 +348,14 @@ select option {
 
 /* 13. Text gradient utilities */
 .text-gradient {
-  background: linear-gradient(135deg, #00ed64, #00a35c);
+  background: linear-gradient(135deg, var(--accent, #00ed64), color-mix(in srgb, var(--accent, #00ed64) 40%, #000000));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
 .text-gradient-accent {
-  background: linear-gradient(135deg, var(--accent, #00ed64), var(--brand-green-dark, #00684a));
+  background: linear-gradient(135deg, var(--accent, #00ed64), color-mix(in srgb, var(--accent, #00ed64) 40%, #000000));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -394,12 +394,12 @@ select option {
   /* First RGB Linear Gradient */
   background: linear-gradient(
     135deg,
-    #00ed64 0%,
-    #00df89 20%,
+    var(--accent, #00ed64) 0%,
+    color-mix(in srgb, var(--accent, #00ed64) 80%, white) 20%,
     #7b3ff2 40%,
     #f06bb8 60%,
     #fa6e39 80%,
-    #00ed64 100%
+    var(--accent, #00ed64) 100%
   );
   background-size: 200% auto;
   -webkit-background-clip: text;
@@ -409,5 +409,57 @@ select option {
   
   filter: drop-shadow(0 2px 8px var(--accent-glow));
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Super Readable Thick Font Weights (Applying Boldness Globally) ── */
+body, html {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 550 !important; /* Make standard text thicker than normal */
+}
+
+/* Thicker headings and components to ensure all text is extremely clear and visible */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 850 !important;
+}
+
+span, p, a, div, li, label, input, select, textarea, button {
+  /* Make sure light weights are thick */
+  font-weight: 500;
+}
+
+/* Override tailwind helper classes for ultimate thickness uniformity */
+.font-light, .font-thin, .text-light {
+  font-weight: 450 !important;
+}
+
+.font-normal, .text-normal {
+  font-weight: 550 !important;
+}
+
+.font-medium, .text-medium {
+  font-weight: 650 !important;
+}
+
+.font-semibold {
+  font-weight: 750 !important;
+}
+
+.font-bold {
+  font-weight: 850 !important;
+}
+
+.font-extrabold, .font-black {
+  font-weight: 950 !important;
+}
+
+/* Increase contrast for all standard descriptions and muted texts */
+.text-white\/45, .text-white\/50, .text-white\/55, .text-white\/60, .text-slate-400, .text-gray-400, .text-zinc-400 {
+  color: #e2e8f0 !important; /* Brighten up standard muted grey texts for perfect readability */
+  opacity: 1 !important;
+}
+
+.text-white\/30, .text-white\/35, .text-white\/40 {
+  color: #cbd5e1 !important; /* Brighten up tertiary texts */
+  opacity: 1 !important;
 }
 

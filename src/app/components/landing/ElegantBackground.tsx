@@ -73,7 +73,7 @@ export function ElegantBackground() {
       <motion.div
         className="absolute w-64 h-64 rounded-full"
         style={{
-          background: "radial-gradient(circle, rgba(16,185,129,0.06) 0%, transparent 70%)",
+          background: "radial-gradient(circle, var(--accent-glow) 0%, transparent 70%)",
           bottom: "25%",
           left: "15%",
           filter: "blur(70px)",

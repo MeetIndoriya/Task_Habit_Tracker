@@ -242,6 +242,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.documentElement.style.setProperty('--accent', accentColor);
     document.documentElement.style.setProperty('--accent-glow', `${accentColor}40`);
     document.documentElement.style.setProperty('--accent-bg', `${accentColor}20`);
+    document.documentElement.style.setProperty('--primary', accentColor);
+    document.documentElement.style.setProperty('--ring', accentColor);
+    document.documentElement.style.setProperty('--sidebar-primary', accentColor);
+    document.documentElement.style.setProperty('--chart-1', accentColor);
   }, [accentColor]);
 
   // ── Load habits from API ────────────────────────────────────

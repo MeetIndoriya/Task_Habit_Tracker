@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { motion } from 'motion/react';
-import { Zap, Flame, Calendar, BarChart3, TrendingUp, Sparkles, ArrowRight, Check, Target, CheckCircle2, Star, Shield, Globe } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Zap, Flame, Calendar, BarChart3, TrendingUp, Sparkles, ArrowRight, Check, Shield, Globe } from 'lucide-react';
 import { RhythmLogo } from '../components/common/RhythmLogo';
 import { ElegantBackground } from '../components/landing/ElegantBackground';
 import { LiteShaderBackground } from '../components/landing/LiteShaderBackground';
@@ -42,9 +43,9 @@ const FEATURES = [
     icon: TrendingUp,
     title: 'Progress Heatmaps',
     desc: "GitHub-style heatmaps showing each habit's yearly completion history at a glance.",
-    color: '#00684a',
-    bg: 'rgba(0, 104, 74, 0.12)',
-    border: 'rgba(0, 104, 74, 0.25)',
+    color: '#00a35c',
+    bg: 'rgba(0, 163, 92, 0.12)',
+    border: 'rgba(0, 163, 92, 0.25)',
   },
   {
     icon: Sparkles,
@@ -62,124 +63,239 @@ const PILLARS = [
   { icon: Globe, label: 'Use Anywhere' },
 ];
 
-/* ── Inline Dashboard Preview Mockup ──────────────────── */
-/* ── Inline Dashboard Preview Mockup ──────────────────── */
+/* ── Legal Modal Component ───────────────────────────── */
+function LegalModal({ isOpen, onClose, title, content }: { isOpen: boolean, onClose: () => void, title: string, content: React.ReactNode }) {
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            className="w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-2xl border border-white/10 p-6 md:p-8 text-left shadow-2xl relative"
+            style={{ background: '#0a0a18' }}
+          >
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/5">
+              <h3 className="text-xl font-extrabold text-white">{title}</h3>
+              <button 
+                onClick={onClose}
+                className="text-white/40 hover:text-white text-xs bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg transition-colors font-bold"
+              >
+                Close
+              </button>
+            </div>
+            <div className="text-white/70 space-y-4 text-sm leading-relaxed font-normal">
+              {content}
+            </div>
+            <div className="mt-8 pt-4 border-t border-white/5 flex justify-end">
+              <button 
+                onClick={onClose}
+                className="px-5 py-2.5 rounded-xl text-slate-950 font-bold text-xs transition-transform hover:scale-105"
+                style={{ background: '#00ed64' }}
+              >
+                I Understand
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ── Interactive Dashboard Mockup ────────────────────── */
 function DashboardMockup() {
-  const navigate = useNavigate();
+  const accentColor = '#00ed64'; // Fixed to Neon Emerald for the Landing Page
+
+  // Simulated habits list with toggles
+  const [habits, setHabits] = useState([
+    { id: 1, name: 'Morning Meditation', color: '#7b3ff2', streak: 12, done: true },
+    { id: 2, name: 'Read 30 Minutes', color: '#3d4f9f', streak: 8, done: true },
+    { id: 3, name: 'Workout Session', color: accentColor, streak: 5, done: false },
+    { id: 4, name: 'Drink 2L Water', color: '#fa6e39', streak: 3, done: false },
+  ]);
+
+  // Compute metrics from state
+  const completedCount = habits.filter(h => h.done).length;
+  const progressPercent = Math.round((completedCount / habits.length) * 100);
+  const totalStreaks = habits.reduce((acc, curr) => acc + (curr.done ? curr.streak + 1 : curr.streak), 0);
+
   const stats = [
-    { label: "Today's Progress", value: '85%', color: '#7b3ff2' },
-    { label: 'Total Streaks', value: '24', color: '#fa6e39' },
-    { label: 'Longest Streak', value: '14', color: '#f06bb8' },
-    { label: 'Active Habits', value: '6', color: '#00ed64' },
+    { label: "Today's Progress", value: `${progressPercent}%`, color: accentColor, ring: progressPercent },
+    { label: 'Total Streaks', value: `${totalStreaks} 🔥`, color: '#fa6e39' },
+    { label: 'Longest Streak', value: '14 days', color: '#f06bb8' },
+    { label: 'Active Habits', value: '4 habits', color: '#3d4f9f' },
   ];
 
-  const habits = [
-    { name: 'Morning Meditation', color: '#7b3ff2', streak: 12, done: true },
-    { name: 'Read 30 Minutes', color: '#3d4f9f', streak: 8, done: true },
-    { name: 'Workout', color: '#00ed64', streak: 5, done: false },
-    { name: 'Drink 2L Water', color: '#fa6e39', streak: 3, done: false },
-  ];
-
-  const weekBars = [65, 80, 45, 90, 70, 85, 100];
+  const weekBars = [65, 80, 50, 95, 75, 85, progressPercent];
   const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+  const toggleHabit = (id: number) => {
+    setHabits(prev => prev.map(h => {
+      if (h.id === id) {
+        return { ...h, done: !h.done };
+      }
+      return h;
+    }));
+  };
 
   return (
     <div 
-      onClick={() => navigate('/login')}
-      className="hero-mockup w-full max-w-4xl mx-auto cursor-pointer hover:shadow-[0_0_50px_rgba(0,237,100,0.18)] hover:scale-[1.01] hover:border-emerald-500/30 transition-all duration-500 group/dashboard" 
+      className="hero-mockup w-full max-w-5xl mx-auto border border-white/10 hover:shadow-[0_0_60px_rgba(0,237,100,0.22)] transition-all duration-500 group/dashboard overflow-hidden" 
       style={{ perspective: '1200px' }}
     >
       <motion.div
-        initial={{ opacity: 0, rotateX: 8, y: 40 }}
-        animate={{ opacity: 1, rotateX: 2, y: 0 }}
-        transition={{ duration: 1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        initial={{ opacity: 0, rotateX: 6, y: 35 }}
+        animate={{ opacity: 1, rotateX: 0, y: 0 }}
+        transition={{ duration: 0.9, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
         style={{ transformStyle: 'preserve-3d' }}
       >
-        {/* Title bar */}
-        <div className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-          <div className="flex gap-1.5">
-            <div className="w-3 h-3 rounded-full bg-[#ff5f57]" />
-            <div className="w-3 h-3 rounded-full bg-[#febc2e]" />
-            <div className="w-3 h-3 rounded-full bg-[#28c840]" />
+        {/* Mockup Title bar */}
+        <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', background: 'rgba(0, 30, 43, 0.9)' }}>
+          <div className="flex gap-2">
+            <div className="w-3.5 h-3.5 rounded-full bg-[#ff5f57]" />
+            <div className="w-3.5 h-3.5 rounded-full bg-[#febc2e]" />
+            <div className="w-3.5 h-3.5 rounded-full bg-[#28c840]" />
           </div>
-          <div className="flex-1 text-center">
-            <span className="text-[10px] text-white/35 font-mono group-hover/dashboard:text-emerald-400/80 transition-colors">habitry.app/dashboard (Click to interact)</span>
+          <div className="flex-1 text-center pr-8">
+            <span className="text-xs text-white/50 font-mono tracking-wide">
+              habitry.app/dashboard
+              <span className="ml-2 px-2 py-0.5 rounded bg-white/5 text-[10px] text-white/70 animate-pulse font-sans">Interactive Live Preview</span>
+            </span>
           </div>
         </div>
 
-        <div className="flex">
-          {/* Mini Sidebar */}
-          <div className="w-12 flex-shrink-0 py-4 flex flex-col items-center gap-3" style={{ borderRight: '1px solid rgba(255,255,255,0.06)' }}>
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center hover:scale-110 transition-transform" style={{ background: 'rgba(0,237,100,0.2)' }}>
-              <img src="/habitry-logo.png" alt="" className="w-5 h-5 rounded" />
+        {/* Mockup Top Header Navbar (Logo Complete and Perfect) */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/5" style={{ background: 'rgba(0, 16, 26, 0.6)' }}>
+          <div className="flex items-center gap-2.5">
+            <div className="logo-interactive icon-shine inline-flex rounded-lg overflow-hidden" style={{ width: 28, height: 28 }}>
+              <img
+                src="/habitry-logo.png"
+                alt="Habitry Logo"
+                width={28}
+                height={28}
+                style={{ borderRadius: 28 * 0.22, objectFit: 'cover', flexShrink: 0 }}
+              />
             </div>
-            {[Target, Zap, Calendar, BarChart3].map((Icon, i) => (
-              <div key={i} className="w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-115 hover:bg-white/5" style={{ background: i === 0 ? 'rgba(0,237,100,0.15)' : 'transparent' }}>
-                <Icon size={13} style={{ color: i === 0 ? '#00ed64' : 'rgba(255,255,255,0.35)' }} className="transition-colors group-hover/dashboard:text-emerald-300/90" />
-              </div>
-            ))}
+            <span
+              className="logo-text font-black text-sm select-none"
+              style={{
+                background: 'linear-gradient(135deg, #00ed64, #00684a)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                letterSpacing: '-0.02em',
+              }}
+            >
+              Habitry
+            </span>
           </div>
+          <div className="flex items-center gap-3">
+            <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+            <span className="text-xs font-bold text-white/70">Alex Rivera</span>
+            <div className="w-7 h-7 rounded-full bg-[#7b3ff2] flex items-center justify-center text-[10px] font-black text-white border border-white/10">AR</div>
+          </div>
+        </div>
 
-          {/* Main content */}
-          <div className="flex-1 p-4 min-w-0">
-            {/* Stats row */}
-            <div className="grid grid-cols-4 gap-2 mb-4">
+        <div className="flex min-h-[460px] flex-col">
+          {/* Main content viewport */}
+          <div className="flex-1 p-6 md:p-8 min-w-0 bg-slate-950/40 backdrop-blur-sm flex flex-col justify-between">
+            {/* Top Metric Cards Row */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
               {stats.map(s => (
-                <div key={s.label} className="p-2.5 rounded-lg transition-all duration-300 hover:scale-105 hover:bg-white/5 hover:border-[var(--accent)]" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <p className="text-[8px] text-white/50 mb-0.5">{s.label}</p>
-                  <p className="text-sm font-bold text-white group-hover/dashboard:text-emerald-300 transition-colors">{s.value}</p>
-                  <div className="mt-1 h-0.5 rounded-full" style={{ background: `linear-gradient(90deg, ${s.color}80, transparent)` }} />
+                <div 
+                  key={s.label} 
+                  className="p-4 rounded-xl border border-white/5" 
+                  style={{ background: 'rgba(255,255,255,0.02)' }}
+                >
+                  <p className="text-xs text-white/50 mb-1 font-semibold tracking-wide uppercase">{s.label}</p>
+                  <p className="text-lg font-black text-white transition-colors">{s.value}</p>
+                  <div className="mt-2 h-1 rounded-full overflow-hidden bg-white/5">
+                    <motion.div 
+                      className="h-full rounded-full"
+                      style={{ 
+                        background: s.color,
+                        width: s.ring !== undefined ? `${s.ring}%` : '100%'
+                      }}
+                      animate={{ width: s.ring !== undefined ? `${s.ring}%` : '100%' }}
+                      transition={{ duration: 0.5 }}
+                    />
+                  </div>
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-5 gap-3">
-              {/* Habits list */}
-              <div className="col-span-3 space-y-1.5">
-                <p className="text-[9px] text-white/60 font-semibold mb-1.5">TODAY'S HABITS</p>
+            {/* Sidebar-free Side-by-Side Habit deck and charts */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+              {/* Today's Habits card deck */}
+              <div className="lg:col-span-3 space-y-3">
+                <div className="flex justify-between items-center mb-1">
+                  <p className="text-xs text-white/60 font-bold uppercase tracking-wider">Today's Habits (Click to Toggle Completion!)</p>
+                  <span className="text-xs font-bold text-emerald-400">{progressPercent}% Complete</span>
+                </div>
+                
                 {habits.map(h => (
                   <div 
                     key={h.name} 
-                    className="flex items-center gap-2 p-2 rounded-lg transition-all duration-200 hover:scale-[1.02] hover:bg-white/5 card-interactive" 
+                    onClick={() => toggleHabit(h.id)}
+                    className="flex items-center gap-4 p-4 rounded-xl cursor-pointer transition-all duration-300 hover:scale-[1.01] hover:bg-white/5" 
                     style={{ 
-                      background: 'rgba(255,255,255,0.025)', 
-                      border: `1px solid ${h.done ? h.color + '40' : 'rgba(255,255,255,0.08)'}`,
-                      ['--habit-accent-color' as any]: h.color,
+                      background: 'rgba(255,255,255,0.015)', 
+                      border: `1px solid ${h.done ? h.color + '45' : 'rgba(255,255,255,0.06)'}`,
                     }}
                   >
-                    <div className="w-5 h-5 rounded flex items-center justify-center flex-shrink-0" style={{ background: `${h.color}20` }}>
-                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: h.color }} />
+                    <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: `${h.color}15` }}>
+                      <div className="w-3.5 h-3.5 rounded-full" style={{ background: h.color, boxShadow: `0 0 10px ${h.color}` }} />
                     </div>
-                    <span className="text-[10px] text-white/90 flex-1 truncate">{h.name}</span>
-                    <span className="text-[8px] text-white/50">{h.streak}d 🔥</span>
-                    <div className="w-4 h-4 rounded-full flex items-center justify-center transition-transform hover:scale-110" style={{ background: h.done ? h.color : 'rgba(255,255,255,0.06)', border: `1.5px solid ${h.done ? h.color : 'rgba(255,255,255,0.25)'}` }}>
-                      {h.done && <Check size={8} className="text-white" strokeWidth={3} />}
+                    <span className={`text-sm font-bold flex-1 truncate ${h.done ? 'line-through text-white/40' : 'text-white'}`}>{h.name}</span>
+                    <span className="text-xs text-white/40 bg-white/5 px-2 py-0.5 rounded-full">{h.streak}d 🔥</span>
+                    
+                    <div 
+                      className="w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200" 
+                      style={{ 
+                        background: h.done ? h.color : 'rgba(255,255,255,0.03)', 
+                        border: `2px solid ${h.done ? h.color : 'rgba(255,255,255,0.2)'}` 
+                      }}
+                    >
+                      {h.done && <Check size={12} className="text-slate-950" strokeWidth={4} />}
                     </div>
                   </div>
                 ))}
               </div>
 
-              {/* Weekly chart */}
-              <div className="col-span-2 p-2.5 rounded-lg transition-all duration-300 hover:scale-[1.02] hover:bg-white/5" style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                <p className="text-[9px] text-white/60 font-semibold mb-2">WEEKLY PROGRESS</p>
-                <div className="flex items-end justify-between gap-1" style={{ height: 60 }}>
+              {/* Chart preview card */}
+              <div className="lg:col-span-2 p-5 rounded-xl border border-white/5" style={{ background: 'rgba(255,255,255,0.015)' }}>
+                <p className="text-xs text-white/60 font-bold uppercase tracking-wider mb-4">Weekly Performance</p>
+                <div className="flex items-end justify-between gap-3 h-48 pt-4">
                   {weekBars.map((val, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1 group/bar">
-                      <motion.div
-                        initial={{ height: 0 }}
-                        animate={{ height: `${val * 0.5}px` }}
-                        transition={{ duration: 0.8, delay: 0.6 + i * 0.08 }}
-                        className="w-full rounded-t transition-all duration-200 group-hover/bar:brightness-125"
-                        style={{
-                          background: `linear-gradient(to top, rgba(0,237,100,0.5), #00ed64)`,
-                          minWidth: 6,
-                        }}
-                      />
-                      <span className="text-[7px] text-white/40">{weekDays[i]}</span>
+                    <div key={i} className="flex-1 flex flex-col items-center gap-2 group/bar">
+                      <div className="w-full relative rounded-t-lg overflow-hidden flex items-end bg-white/5" style={{ height: 130 }}>
+                        <motion.div
+                          initial={{ height: 0 }}
+                          animate={{ height: `${val}%` }}
+                          transition={{ type: 'spring', stiffness: 100, damping: 15 }}
+                          className="w-full rounded-t-lg transition-all duration-200 group-hover/bar:brightness-125"
+                          style={{
+                            background: `linear-gradient(to top, rgba(0, 237, 100, 0.15), ${i === 6 ? accentColor : '#3d4f9f'})`,
+                          }}
+                        />
+                      </div>
+                      <span className="text-[10px] text-white/40 font-bold font-mono">{weekDays[i]}</span>
                     </div>
                   ))}
                 </div>
               </div>
+            </div>
+
+            {/* Quick Action footer */}
+            <div className="mt-8 pt-4 flex flex-col sm:flex-row gap-4 items-center justify-between border-t border-white/5">
+              <span className="text-[11px] text-white/40">Tested and structured locally with zero trackers.</span>
+              <button 
+                onClick={() => navigate('/login')}
+                className="flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg border border-white/15 hover:bg-white/5 transition-colors"
+              >
+                Launch Fully Featured Dashboard <ArrowRight size={12} />
+              </button>
             </div>
           </div>
         </div>
@@ -188,9 +304,57 @@ function DashboardMockup() {
   );
 }
 
-
 export default function LandingPage() {
   const navigate = useNavigate();
+  
+  // Hardcoded to Neon Emerald for the entire landing page
+  const accentColor = '#00ed64';
+  const accentGlow = 'rgba(0, 237, 100, 0.25)';
+
+  // Legal Modal Toggle States
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
+
+  // Smooth scroll helper for features section
+  const handleScrollToFeatures = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const element = document.getElementById('features');
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const PRIVACY_CONTENT = (
+    <>
+      <p className="font-bold text-white mb-2">Last updated: June 1, 2026</p>
+      <p>At Habitry, we are committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your personal information when you use our gamified habit tracking application.</p>
+      
+      <h4 className="text-white font-extrabold text-base mt-6">1. Information We Collect</h4>
+      <p>To provide a personalized habit tracking experience, we collect your profile details (such as username, email address) and your habit tracking metrics (including streak logs, completions, and schedule configurations).</p>
+      
+      <h4 className="text-white font-extrabold text-base mt-6">2. How We Use Information</h4>
+      <p>We use your data strictly to manage your account, compute daily/weekly streaks, deliver email alerts (if enabled), and provide performance charts. We never sell or share your personal details with third-party advertising services.</p>
+      
+      <h4 className="text-white font-extrabold text-base mt-6">3. Data Storage & Security</h4>
+      <p>Your passwords are encrypted using state-of-the-art hashing algorithms. All databases are securely hosted locally or on Vercel infrastructure, ensuring your private streak records remain confidential and secure.</p>
+    </>
+  );
+
+  const TERMS_CONTENT = (
+    <>
+      <p className="font-bold text-white mb-2">Last updated: June 1, 2026</p>
+      <p>By creating an account on Habitry, you agree to comply with and be bound by the following Terms of Service. Please read these terms carefully before accessing our app.</p>
+      
+      <h4 className="text-white font-extrabold text-base mt-6">1. Acceptance of Terms</h4>
+      <p>By registering or using Habitry, you confirm your acceptance of these Terms of Service. If you do not agree to these terms, you must refrain from using the website and its related services.</p>
+      
+      <h4 className="text-white font-extrabold text-base mt-6">2. User Accounts & Responsibilities</h4>
+      <p>You are responsible for maintaining the confidentiality of your credentials. You agree to notify us immediately of any unauthorized use of your account. We are not liable for any losses caused by unauthorized access.</p>
+      
+      <h4 className="text-white font-extrabold text-base mt-6">3. Acceptable Use</h4>
+      <p>You agree to use Habitry solely for legal and productive purposes. You must not attempt to breach security measures, disrupt backend database integrity, or run automated scripts to spam registration routes.</p>
+    </>
+  );
 
   return (
     <div
@@ -214,7 +378,7 @@ export default function LandingPage() {
           left: '20%',
           width: '600px',
           height: '600px',
-          background: 'radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%)',
+          background: `radial-gradient(circle, rgba(0, 237, 100, 0.12) 0%, transparent 70%)`,
           zIndex: 0,
         }}
       />
@@ -225,42 +389,59 @@ export default function LandingPage() {
           right: '10%',
           width: '500px',
           height: '500px',
-          background: 'radial-gradient(circle, rgba(6,182,212,0.1) 0%, transparent 70%)',
+          background: `radial-gradient(circle, rgba(0, 237, 100, 0.08) 0%, transparent 70%)`,
           zIndex: 0,
         }}
       />
-      <div
-        className="fixed pointer-events-none"
-        style={{
-          top: '40%',
-          left: '60%',
-          width: '400px',
-          height: '400px',
-          background: 'radial-gradient(circle, rgba(236,72,153,0.06) 0%, transparent 70%)',
-          zIndex: 0,
-        }}
-      />
+
+      {/* Legal Modals */}
+      <LegalModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy Policy" content={PRIVACY_CONTENT} />
+      <LegalModal isOpen={termsOpen} onClose={() => setTermsOpen(false)} title="Terms of Service" content={TERMS_CONTENT} />
 
       {/* ── NAV ────────────────────────────────── */}
       <nav
         className="relative z-10 flex items-center justify-between px-6 md:px-16 py-5"
-        style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
+        style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
       >
-        <RhythmLogo size={36} showText textSize="1.25rem" />
+        <div className="flex items-center gap-2.5">
+          <div className="logo-interactive icon-shine inline-flex rounded-xl overflow-hidden" style={{ width: 36, height: 36 }}>
+            <img
+              src="/habitry-logo.png"
+              alt="Habitry Logo"
+              width={36}
+              height={36}
+              style={{ borderRadius: 36 * 0.22, objectFit: 'cover', flexShrink: 0 }}
+            />
+          </div>
+          <span
+            className="logo-text font-black"
+            style={{
+              fontSize: '1.25rem',
+              fontWeight: 800,
+              fontFamily: 'Plus Jakarta Sans, sans-serif',
+              background: 'linear-gradient(135deg, #00ed64, #00684a)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            Habitry
+          </span>
+        </div>
 
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/login')}
-            className="text-white/60 hover:text-white text-sm font-medium transition-colors px-3 py-1.5"
+            className="text-white/70 hover:text-white text-sm font-semibold transition-colors px-3 py-1.5"
           >
             Sign In
           </button>
           <motion.button
-            whileHover={{ scale: 1.04, boxShadow: '0 0 24px var(--accent-glow)' }}
+            whileHover={{ scale: 1.04, boxShadow: `0 0 24px ${accentGlow}` }}
             whileTap={{ scale: 0.97 }}
             onClick={() => navigate('/login')}
-            className="px-5 py-2 rounded-full text-white text-sm font-semibold btn-interactive"
-            style={{ background: 'linear-gradient(135deg, var(--accent, #00ed64), var(--brand-green-dark, #00684a))' }}
+            className="px-5 py-2 rounded-full text-white text-sm font-bold btn-interactive"
+            style={{ background: `linear-gradient(135deg, ${accentColor}, #00684a)` }}
           >
             Get Started
           </motion.button>
@@ -268,46 +449,66 @@ export default function LandingPage() {
       </nav>
 
       {/* ── HERO ───────────────────────────────── */}
-      <section className="relative z-10 flex flex-col items-center justify-center text-center px-6 pt-20 pb-8">
+      <section className="relative z-10 flex flex-col items-center justify-center text-center px-6 pt-24 pb-12">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
           className="max-w-3xl mx-auto"
         >
+          {/* Transforming Routine floating badge */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.6, delay: 0.1 }}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-8 shadow-[0_0_15px_rgba(0,237,100,0.1)] select-none"
+          >
+            <Sparkles size={12} className="animate-spin" style={{ animationDuration: '4s' }} />
+            <span>Transform Your Routine</span>
+          </motion.div>
 
           <h1
-            className="font-extrabold leading-tight mb-6"
+            className="font-black leading-tight mb-8"
             style={{
-              fontSize: 'clamp(2.5rem, 6vw, 4.25rem)',
+              fontSize: 'clamp(2.5rem, 6.5vw, 5rem)',
               fontFamily: 'Plus Jakarta Sans, sans-serif',
-              letterSpacing: '-0.03em',
+              letterSpacing: '-0.04em',
+              lineHeight: 1.1,
             }}
           >
-            Build habits that{' '}
-            <span className="text-gradient">
+            <span className="bg-gradient-to-b from-white to-slate-400 bg-clip-text text-transparent">
+              Build habits that
+            </span>
+            <br />
+            <span 
+              className="text-gradient inline-block mt-2 relative filter drop-shadow-[0_2px_15px_rgba(0,237,100,0.35)] font-black text-transparent"
+              style={{
+                background: 'linear-gradient(135deg, #00ed64, #00a35c)',
+                WebkitBackgroundClip: 'text',
+              }}
+            >
               actually last
             </span>
           </h1>
 
           <p
-            className="text-white/55 leading-relaxed mb-10 mx-auto"
-            style={{ fontSize: 'clamp(1rem, 2.5vw, 1.2rem)', maxWidth: '560px' }}
+            className="text-white/60 leading-relaxed mb-12 mx-auto"
+            style={{ fontSize: 'clamp(1rem, 2.5vw, 1.25rem)', maxWidth: '600px' }}
           >
             Habitry is a personal habit tracker that combines streak motivation,
             beautiful analytics, and a distraction-free interface — so you can
             focus on becoming your best self, one day at a time.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-10">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
             <motion.button
-              whileHover={{ scale: 1.04, boxShadow: '0 0 40px var(--accent-glow)' }}
+              whileHover={{ scale: 1.04, boxShadow: `0 0 40px ${accentGlow}` }}
               whileTap={{ scale: 0.97 }}
               onClick={() => navigate('/login')}
-              className="flex items-center justify-center gap-2 px-9 py-3.5 rounded-2xl text-white font-semibold btn-interactive"
+              className="flex items-center justify-center gap-2 px-9 py-4 rounded-2xl text-white font-bold btn-interactive shadow-xl"
               style={{
-                background: 'linear-gradient(135deg, var(--accent, #00ed64), var(--brand-green-dark, #00684a))',
-                fontSize: '1rem',
+                background: `linear-gradient(135deg, ${accentColor}, #00684a)`,
+                fontSize: '1.05rem',
               }}
             >
               Start Tracking Free
@@ -316,10 +517,10 @@ export default function LandingPage() {
           </div>
 
           {/* Trust pillars */}
-          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-white/40">
+          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-white/50">
             {PILLARS.map((p) => (
-              <span key={p.label} className="flex items-center gap-1.5">
-                <p.icon size={14} className="text-emerald-400" />
+              <span key={p.label} className="flex items-center gap-2 font-semibold">
+                <p.icon size={15} style={{ color: accentColor }} />
                 {p.label}
               </span>
             ))}
@@ -328,41 +529,41 @@ export default function LandingPage() {
       </section>
 
       {/* ── DASHBOARD PREVIEW ──────────────────── */}
-      <section className="relative z-10 px-6 pb-20 pt-8">
+      <section className="relative z-10 px-6 pb-24 pt-4">
         <DashboardMockup />
       </section>
 
       {/* ── DIVIDER ────────────────────────────── */}
       <div
         className="relative z-10 max-w-5xl mx-auto px-6"
-        style={{ height: '1px', background: 'linear-gradient(90deg, transparent, var(--accent-glow), rgba(0,104,74,0.35), transparent)' }}
+        style={{ height: '1.5px', background: `linear-gradient(90deg, transparent, ${accentGlow}, color-mix(in srgb, ${accentColor} 25%, transparent), transparent)` }}
       />
 
       {/* ── FEATURES ───────────────────────────── */}
-      <section className="relative z-10 py-24 px-6">
+      <section id="features" className="relative z-10 py-28 px-6">
         <div className="max-w-5xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-center mb-14"
+            className="text-center mb-16"
           >
             <h2
-              className="font-bold text-white mb-4"
+              className="font-extrabold text-white mb-4"
               style={{
-                fontSize: 'clamp(1.75rem, 4vw, 2.5rem)',
+                fontSize: 'clamp(1.75rem, 4vw, 2.75rem)',
                 fontFamily: 'Plus Jakarta Sans, sans-serif',
                 letterSpacing: '-0.02em',
               }}
             >
               Everything you need to thrive
             </h2>
-            <p className="text-white/45 max-w-md mx-auto" style={{ fontSize: '1rem' }}>
+            <p className="text-white/50 max-w-md mx-auto" style={{ fontSize: '1.05rem' }}>
               Powerful, focused tools designed to help you build lasting consistency.
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map((feat, i) => (
               <motion.div
                 key={feat.title}
@@ -377,60 +578,102 @@ export default function LandingPage() {
                   e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
                   e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
                 }}
-                className="p-6 rounded-2xl card-interactive"
+                className="p-8 rounded-2xl card-interactive"
                 style={{
                   background: 'rgba(255,255,255,0.025)',
-                  border: '1px solid rgba(255,255,255,0.07)',
+                  border: '1px solid rgba(255,255,255,0.08)',
                 }}
               >
                 <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 icon-shine"
-                  style={{ background: feat.bg, border: `1px solid ${feat.border}` }}
+                  className="w-12 h-12 rounded-xl flex items-center justify-center mb-6 icon-shine"
+                  style={{ 
+                    background: feat.bg, 
+                    border: `1px solid ${feat.border}` 
+                  }}
                 >
                   <feat.icon size={22} style={{ color: feat.color }} />
                 </div>
-                <h3 className="text-white font-semibold mb-2" style={{ fontSize: '1rem' }}>
+                <h3 className="text-white font-extrabold mb-3" style={{ fontSize: '1.1rem' }}>
                   {feat.title}
                 </h3>
-                <p className="text-white/45 text-sm leading-relaxed">{feat.desc}</p>
+                <p className="text-white/50 text-sm leading-relaxed">{feat.desc}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-
-
       {/* ── FOOTER ─────────────────────────────── */}
-      <footer className="relative z-10 pt-16 pb-8 px-6 border-t border-white/5 bg-black/20 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+      <footer className="relative z-10 pt-20 pb-10 px-6 border-t border-white/5 bg-black/20 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
           <div className="md:col-span-2">
-            <RhythmLogo size={32} showText textSize="1.2rem" className="mb-4" />
-            <p className="text-white/45 text-sm max-w-sm leading-relaxed">
+            <div className="flex items-center gap-2.5 mb-6">
+              <div className="logo-interactive icon-shine inline-flex rounded-xl overflow-hidden" style={{ width: 32, height: 32 }}>
+                <img
+                  src="/habitry-logo.png"
+                  alt="Habitry Logo"
+                  width={32}
+                  height={32}
+                  style={{ borderRadius: 32 * 0.22, objectFit: 'cover', flexShrink: 0 }}
+                />
+              </div>
+              <span
+                className="logo-text font-black"
+                style={{
+                  fontSize: '1.2rem',
+                  fontWeight: 800,
+                  fontFamily: 'Plus Jakarta Sans, sans-serif',
+                  background: 'linear-gradient(135deg, #00ed64, #00684a)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                Habitry
+              </span>
+            </div>
+            <p className="text-white/50 text-sm max-w-sm leading-relaxed">
               Habitry is your personal companion for building lasting habits, tracking streaks, and unlocking your full potential.
             </p>
           </div>
           <div>
-            <h4 className="text-white font-semibold mb-4">Product</h4>
-            <ul className="space-y-2 text-sm text-white/45">
-              <li><a href="#" className="hover:text-[var(--accent)] transition-colors">Features</a></li>
-              <li><a href="#" className="hover:text-[var(--accent)] transition-colors">Changelog</a></li>
+            <h4 className="text-white font-extrabold mb-5 uppercase tracking-wider text-xs text-white/80">Product</h4>
+            <ul className="space-y-3 text-sm text-white/55 font-semibold">
+              <li>
+                <a 
+                  href="#features" 
+                  onClick={handleScrollToFeatures} 
+                  className="hover:text-[var(--accent)] transition-colors"
+                >
+                  Features
+                </a>
+              </li>
             </ul>
           </div>
           <div>
-            <h4 className="text-white font-semibold mb-4">Connect</h4>
-            <ul className="space-y-2 text-sm text-white/45">
+            <h4 className="text-white font-extrabold mb-5 uppercase tracking-wider text-xs text-white/80">Connect</h4>
+            <ul className="space-y-3 text-sm text-white/55 font-semibold">
               <li><a href="#" className="hover:text-[var(--accent)] transition-colors">Twitter</a></li>
               <li><a href="#" className="hover:text-[var(--accent)] transition-colors">Discord</a></li>
               <li><a href="#" className="hover:text-[var(--accent)] transition-colors">Support</a></li>
             </ul>
           </div>
         </div>
-        <div className="max-w-6xl mx-auto pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-white/35 text-sm">© 2026 Habitry. Building consistency, one day at a time.</p>
-          <div className="flex gap-4 text-white/35 text-sm">
-            <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
+        <div className="max-w-6xl mx-auto pt-10 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-6">
+          <p className="text-white/40 text-sm font-semibold">© 2026 Habitry. Building consistency, one day at a time.</p>
+          <div className="flex gap-6 text-white/40 text-sm font-semibold">
+            <button 
+              onClick={() => setPrivacyOpen(true)}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+            <button 
+              onClick={() => setTermsOpen(true)}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              Terms of Service
+            </button>
           </div>
         </div>
       </footer>
