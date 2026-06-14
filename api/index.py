@@ -38,7 +38,7 @@ app = FastAPI(
 )
 
 # Configure CORS
-origins = os.getenv("CORS_ORIGINS", "https://task-habit-tracker-4qvpjwtxl-meetindoriyas-projects.vercel.app,http://localhost:5173,http://localhost:3000").split(",")
+origins = os.getenv("CORS_ORIGINS", "https://habitry-app.vercel.app,https://task-habit-tracker-4qvpjwtxl-meetindoriyas-projects.vercel.app,http://localhost:5173,http://localhost:3000").split(",")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in origins],

@@ -99,8 +99,19 @@ def create_password_reset_token(email: str, user_id: str) -> str:
 
 def decode_token(token: str) -> dict:
     try:
+        # Try strict verification first (new tokens with iss/aud)
         payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], issuer=JWT_ISSUER, audience=JWT_AUDIENCE)
         return payload
+    except (pyjwt.InvalidIssuerError, pyjwt.InvalidAudienceError, pyjwt.MissingRequiredClaimError):
+        # Fall back to permissive decode for legacy tokens without iss/aud
+        try:
+            payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"verify_aud": False})
+            return payload
+        except pyjwt.PyJWTError:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired token. Please log in again.",
+            )
     except pyjwt.PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -111,18 +122,28 @@ def decode_token(token: str) -> dict:
 def decode_password_reset_token(token: str) -> dict:
     """Decode and validate a password reset token."""
     try:
+        # Try strict verification first
         payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], issuer=JWT_ISSUER, audience=JWT_AUDIENCE)
-        if payload.get("type") != "password_reset":
+    except (pyjwt.InvalidIssuerError, pyjwt.InvalidAudienceError, pyjwt.MissingRequiredClaimError):
+        # Fall back for legacy tokens
+        try:
+            payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"verify_aud": False})
+        except pyjwt.PyJWTError:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid token type.",
+                detail="Invalid or expired reset token.",
             )
-        return payload
     except pyjwt.PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired reset token.",
         )
+    if payload.get("type") != "password_reset":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid token type.",
+        )
+    return payload
 
 
 # ── FastAPI dependency ────────────────────────────────────────

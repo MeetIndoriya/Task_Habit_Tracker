@@ -4,7 +4,7 @@ Notification and Email Digest endpoints: /api/notifications/*
 """
 import os
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime, timedelta
 from auth import get_current_user
