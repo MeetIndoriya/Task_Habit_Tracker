@@ -1,7 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
-import { motion } from 'motion/react';
-
 
 // ─── Vertex Shader ───────────────────────────────────────────────────────────
 const VERT_SRC = `
@@ -210,65 +208,17 @@ export function LiteShaderBackground() {
   }, []);
 
   return (
-    <>
-      <canvas
-        ref={canvasRef}
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          width: '100vw',
-          height: '100vh',
-          zIndex: 0,
-          opacity: 0.85,
-          // Upscale the half-resolution canvas smoothly
-          imageRendering: 'auto',
-        }}
-      />
-      {/* Dynamic Blurred Glow Blobs that drift & show beautiful background motion */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <motion.div
-          className="absolute rounded-full"
-          style={{
-            background: `radial-gradient(circle, color-mix(in srgb, ${accentColor || '#00ed64'} 8%, transparent) 0%, transparent 70%)`,
-            top: "20%",
-            left: "15%",
-            width: "550px",
-            height: "550px",
-            filter: "blur(90px)",
-          }}
-          animate={{
-            x: [0, 45, -25, 0],
-            y: [0, -55, 35, 0],
-            scale: [1, 1.16, 0.92, 1],
-          }}
-          transition={{
-            duration: 22,
-            repeat: Number.POSITIVE_INFINITY,
-            ease: "easeInOut",
-          }}
-        />
-        <motion.div
-          className="absolute rounded-full"
-          style={{
-            background: `radial-gradient(circle, color-mix(in srgb, ${accentColor || '#00ed64'} 6%, transparent) 0%, transparent 70%)`,
-            bottom: "15%",
-            right: "10%",
-            width: "480px",
-            height: "480px",
-            filter: "blur(80px)",
-          }}
-          animate={{
-            x: [0, -50, 30, 0],
-            y: [0, 45, -45, 0],
-            scale: [1, 0.9, 1.12, 1],
-          }}
-          transition={{
-            duration: 26,
-            repeat: Number.POSITIVE_INFINITY,
-            ease: "easeInOut",
-            delay: 1.5,
-          }}
-        />
-      </div>
-    </>
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 pointer-events-none"
+      style={{
+        width: '100vw',
+        height: '100vh',
+        zIndex: 0,
+        opacity: 0.85,
+        // Upscale the half-resolution canvas smoothly
+        imageRendering: 'auto',
+      }}
+    />
   );
 }

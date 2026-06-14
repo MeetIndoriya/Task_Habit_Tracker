@@ -8,11 +8,12 @@ import {
 import { ChevronLeft, ChevronRight, Check, Circle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getIconComponent } from '../data/iconLibrary';
+import { CalendarPageSkeleton } from '../components/common/Skeleton';
 
 const DAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function CalendarPage() {
-  const { habits, getHabitsForDate, isCompletedOnDate, toggleCompletion } = useApp();
+  const { habits, habitsLoading, getHabitsForDate, isCompletedOnDate, toggleCompletion } = useApp();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
@@ -31,6 +32,10 @@ export default function CalendarPage() {
 
   const selectedDateStr = format(selectedDate, 'yyyy-MM-dd');
   const selectedHabits = getHabitsForDate(selectedDate);
+
+  if (habitsLoading && habits.length === 0) {
+    return <CalendarPageSkeleton />;
+  }
 
   return (
     <div className="p-6 md:p-8 max-w-5xl mx-auto">
@@ -129,8 +134,8 @@ export default function CalendarPage() {
                     )}
 
                     {total > 0 && !future && (
-                      <div className="absolute top-1 right-1 text-[8px] leading-none"
-                        style={{ color: allDone ? '#10b981' : 'rgba(255,255,255,0.3)' }}>
+                      <div className="absolute top-1.5 right-1.5 text-[10px] font-medium leading-none"
+                        style={{ color: allDone ? '#34d399' : 'rgba(255,255,255,0.75)' }}>
                         {done}/{total}
                       </div>
                     )}

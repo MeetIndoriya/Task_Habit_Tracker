@@ -9,6 +9,7 @@ import {
 import { TrendingUp, Award, Flame, Target, Zap } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getIconComponent } from '../data/iconLibrary';
+import { AnalyticsPageSkeleton } from '../components/common/Skeleton';
 
 const TOOLTIP_STYLE = {
   background: '#1a1a3e',
@@ -28,7 +29,7 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 }
 
 export default function AnalyticsPage() {
-  const { habits, getHabitsForDate, isCompletedOnDate, getCompletionRateForRange, accentColor } = useApp();
+  const { habits, habitsLoading, getHabitsForDate, isCompletedOnDate, getCompletionRateForRange, accentColor } = useApp();
 
   // Weekly bar chart (last 8 weeks)
   const weeklyData = useMemo(() => {
@@ -90,6 +91,10 @@ export default function AnalyticsPage() {
   const topStreakHabit = habits.length > 0 ? habits.reduce((best, h) => (h.streak || 0) > (best.streak || 0) ? h : best, habits[0]) : null;
   const longestStreakVal = habits.length > 0 ? Math.max(...habits.map(h => h.longestStreak || 0)) : 0;
   const totalStreakVal = habits.reduce((s, h) => s + (h.streak || 0), 0);
+
+  if (habitsLoading && habits.length === 0) {
+    return <AnalyticsPageSkeleton />;
+  }
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">

@@ -20,15 +20,11 @@ HABITS_SELECT_SQL = '''
         h."HabitID", h."Name", h."Description", h."Icon", h."Color",
         h."Category", h."ScheduleType", h."ScheduleDays",
         h."ReminderEnabled", h."ReminderTime", h."IsDefault", h."CreatedAt",
-        COALESCE(
-            (SELECT string_agg(TO_CHAR(c."CompletionDate", 'YYYY-MM-DD'), ',' ORDER BY c."CompletionDate")
-             FROM "HabitCompletions" c
-             WHERE c."HabitID" = h."HabitID"
-               AND c."CompletionDate" >= CURRENT_DATE - 365),
-            ''
-        ) AS "CompletedDates"
+        COALESCE(string_agg(TO_CHAR(c."CompletionDate", 'YYYY-MM-DD'), ',' ORDER BY c."CompletionDate"), '') AS "CompletedDates"
     FROM "Habits" h
+    LEFT JOIN "HabitCompletions" c ON h."HabitID" = c."HabitID" AND c."CompletionDate" >= CURRENT_DATE - 365
     WHERE h."UserID" = %s AND h."IsActive" = TRUE
+    GROUP BY h."HabitID"
     ORDER BY h."CreatedAt" DESC
 '''
 

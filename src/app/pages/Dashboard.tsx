@@ -11,6 +11,7 @@ import { ProgressRing } from '../components/common/StreakBadge';
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { getIconComponent } from '../data/iconLibrary';
 import { RhythmLogoMark } from '../components/common/RhythmLogo';
+import { DashboardSkeleton } from '../components/common/Skeleton';
 
 import type { Habit } from '../types';
 
@@ -34,7 +35,7 @@ function CustomTooltip({ active, payload, label }: any) {
 }
 
 export default function Dashboard() {
-  const { user, habits, getHabitsForDate, isCompletedOnDate, toggleCompletion, getCompletionRateForRange, isFirstLogin, accentColor } = useApp();
+  const { user, habits, habitsLoading, getHabitsForDate, isCompletedOnDate, toggleCompletion, getCompletionRateForRange, isFirstLogin, accentColor } = useApp();
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
@@ -109,6 +110,10 @@ export default function Dashboard() {
       }
     }
   };
+
+  if (habitsLoading && habits.length === 0) {
+    return <DashboardSkeleton />;
+  }
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">

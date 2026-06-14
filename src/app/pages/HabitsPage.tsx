@@ -7,12 +7,13 @@ import { useApp } from '../context/AppContext';
 import { HabitCard } from '../components/habits/HabitCard';
 import { CreateEditHabitModal } from '../components/habits/CreateEditHabitModal';
 import { getIconComponent } from '../data/iconLibrary';
+import { HabitsPageSkeleton } from '../components/common/Skeleton';
 import type { Habit } from '../types';
 
 const CATEGORIES = ['All', 'Health', 'Mind', 'Work','Wealth','Social'];
 
 export default function HabitsPage() {
-  const { habits, isCompletedOnDate, getCompletionRateForRange } = useApp();
+  const { habits, habitsLoading, isCompletedOnDate, getCompletionRateForRange } = useApp();
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
@@ -36,6 +37,10 @@ export default function HabitsPage() {
   }, [habits, search, activeCategory, filterCompleted, today]);
 
   const completedCount = habits.filter(h => isCompletedOnDate(h, today)).length;
+
+  if (habitsLoading && habits.length === 0) {
+    return <HabitsPageSkeleton />;
+  }
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto">
