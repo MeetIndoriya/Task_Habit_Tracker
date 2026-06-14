@@ -315,6 +315,7 @@ export default function LandingPage() {
   // Legal Modal Toggle States
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
 
   // Smooth scroll helper for features section
   const handleScrollToFeatures = (e: React.MouseEvent) => {
@@ -398,6 +399,68 @@ export default function LandingPage() {
       {/* Legal Modals */}
       <LegalModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy Policy" content={PRIVACY_CONTENT} />
       <LegalModal isOpen={termsOpen} onClose={() => setTermsOpen(false)} title="Terms of Service" content={TERMS_CONTENT} />
+      <LegalModal isOpen={changelogOpen} onClose={() => setChangelogOpen(false)} title="Changelog" content={
+        <>
+          <div className="flex items-center gap-2 mb-4">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider" style={{ background: 'rgba(0,237,100,0.15)', color: '#00ed64' }}>Latest</span>
+            <span className="text-white/40 text-xs">June 2026</span>
+          </div>
+
+          <div className="space-y-6">
+            <div className="p-4 rounded-xl" style={{ background: 'rgba(0,237,100,0.06)', border: '1px solid rgba(0,237,100,0.15)' }}>
+              <h4 className="text-white font-bold text-sm mb-2">v2.4 — Backfill & Polish</h4>
+              <ul className="space-y-1.5 text-xs text-white/60">
+                <li>• Yesterday's habit backfill — mark missed habits from the previous day</li>
+                <li>• Mobile responsive grid fixes across all pages</li>
+                <li>• Privacy & Terms footer on every app page</li>
+                <li>• Tutorial now shows Habitry logo on welcome screen</li>
+                <li>• Removed test email button from digest settings</li>
+              </ul>
+            </div>
+
+            <div className="p-4 rounded-xl" style={{ background: 'rgba(124,58,237,0.06)', border: '1px solid rgba(124,58,237,0.15)' }}>
+              <h4 className="text-white font-bold text-sm mb-2">v2.3 — Email Digest & Notifications</h4>
+              <ul className="space-y-1.5 text-xs text-white/60">
+                <li>• Weekly email digest with habit stats and completion rates</li>
+                <li>• Password reset flow with secure email links</li>
+                <li>• Configurable digest frequency (daily/weekly)</li>
+                <li>• In-app notification panel with real-time alerts</li>
+              </ul>
+            </div>
+
+            <div className="p-4 rounded-xl" style={{ background: 'rgba(6,182,212,0.06)', border: '1px solid rgba(6,182,212,0.15)' }}>
+              <h4 className="text-white font-bold text-sm mb-2">v2.2 — Analytics & Heatmaps</h4>
+              <ul className="space-y-1.5 text-xs text-white/60">
+                <li>• GitHub-style activity heatmap for yearly overview</li>
+                <li>• Deep analytics with completion charts and trend lines</li>
+                <li>• Per-habit detail pages with streak history</li>
+                <li>• Customizable accent color themes</li>
+              </ul>
+            </div>
+
+            <div className="p-4 rounded-xl" style={{ background: 'rgba(250,110,57,0.06)', border: '1px solid rgba(250,110,57,0.15)' }}>
+              <h4 className="text-white font-bold text-sm mb-2">v2.1 — Core Experience</h4>
+              <ul className="space-y-1.5 text-xs text-white/60">
+                <li>• Interactive calendar view with day-by-day habit tracking</li>
+                <li>• Streak gamification with longest streak tracking</li>
+                <li>• Category-based habit organization (Health, Mind, Work, etc.)</li>
+                <li>• Dark mode premium UI with WebGL shader background</li>
+              </ul>
+            </div>
+
+            <div className="p-4 rounded-xl" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <h4 className="text-white font-bold text-sm mb-2">v2.0 — Launch</h4>
+              <ul className="space-y-1.5 text-xs text-white/60">
+                <li>• Full-stack habit tracker with FastAPI backend</li>
+                <li>• User authentication with JWT tokens</li>
+                <li>• Google OAuth sign-in support</li>
+                <li>• Create, edit, delete habits with custom icons & colors</li>
+                <li>• Daily/weekly scheduling with smart reminders</li>
+              </ul>
+            </div>
+          </div>
+        </>
+      } />
 
       {/* ── NAV ────────────────────────────────── */}
       <nav
@@ -455,18 +518,7 @@ export default function LandingPage() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7 }}
-          className="max-w-3xl mx-auto"
-        >
-          {/* Changelog badge */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-8 shadow-[0_0_15px_rgba(0,237,100,0.1)] select-none"
-          >
-            <Sparkles size={12} className="animate-spin" style={{ animationDuration: '4s' }} />
-            <span>What's New — Backfill Yesterday's Habits &amp; More</span>
-          </motion.div>
+          className="max-w-3xl mx-auto">
 
           <h1
             className="font-black leading-tight mb-8"
@@ -475,8 +527,8 @@ export default function LandingPage() {
               fontFamily: 'Plus Jakarta Sans, sans-serif',
               letterSpacing: '-0.04em',
               lineHeight: 1.1,
-            }}
-          >
+            }}>
+              
             <span className="bg-gradient-to-b from-white to-slate-400 bg-clip-text text-transparent">
               Build habits that
             </span>
@@ -648,6 +700,14 @@ export default function LandingPage() {
                 >
                   Features
                 </a>
+              </li>
+              <li>
+                <button 
+                  onClick={() => setChangelogOpen(true)}
+                  className="hover:text-[var(--accent)] transition-colors cursor-pointer"
+                >
+                  Changelog
+                </button>
               </li>
             </ul>
           </div>

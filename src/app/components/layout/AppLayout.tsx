@@ -20,11 +20,67 @@ const NAV_ITEMS = [
   { to: '/settings', icon: Settings, label: 'Settings' },
 ];
 
+/* ── Legal Modal ───────────────────────────────────────── */
+function LegalModal({ isOpen, onClose, title, content }: { isOpen: boolean; onClose: () => void; title: string; content: React.ReactNode }) {
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            className="w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-2xl border border-white/10 p-6 md:p-8 text-left shadow-2xl relative"
+            style={{ background: '#0a0a18' }}
+          >
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/5">
+              <h3 className="text-xl font-extrabold text-white">{title}</h3>
+              <button onClick={onClose} className="text-white/40 hover:text-white text-xs bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg transition-colors font-bold">Close</button>
+            </div>
+            <div className="text-white/70 space-y-4 text-sm leading-relaxed font-normal">{content}</div>
+            <div className="mt-8 pt-4 border-t border-white/5 flex justify-end">
+              <button onClick={onClose} className="px-5 py-2.5 rounded-xl text-slate-950 font-bold text-xs transition-transform hover:scale-105" style={{ background: 'var(--accent, #00ed64)' }}>I Understand</button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+const PRIVACY_CONTENT = (
+  <>
+    <p className="font-bold text-white mb-2">Last updated: June 1, 2026</p>
+    <p>At Habitry, we are committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your personal information when you use our gamified habit tracking application.</p>
+    <h4 className="text-white font-extrabold text-base mt-6">1. Information We Collect</h4>
+    <p>To provide a personalized habit tracking experience, we collect your profile details (such as username, email address) and your habit tracking metrics (including streak logs, completions, and schedule configurations).</p>
+    <h4 className="text-white font-extrabold text-base mt-6">2. How We Use Information</h4>
+    <p>We use your data strictly to manage your account, compute daily/weekly streaks, deliver email alerts (if enabled), and provide performance charts. We never sell or share your personal details with third-party advertising services.</p>
+    <h4 className="text-white font-extrabold text-base mt-6">3. Data Storage &amp; Security</h4>
+    <p>Your passwords are encrypted using state-of-the-art hashing algorithms. All databases are securely hosted locally or on Vercel infrastructure, ensuring your private streak records remain confidential and secure.</p>
+  </>
+);
+
+const TERMS_CONTENT = (
+  <>
+    <p className="font-bold text-white mb-2">Last updated: June 1, 2026</p>
+    <p>By creating an account on Habitry, you agree to comply with and be bound by the following Terms of Service. Please read these terms carefully before accessing our app.</p>
+    <h4 className="text-white font-extrabold text-base mt-6">1. Acceptance of Terms</h4>
+    <p>By registering or using Habitry, you confirm your acceptance of these Terms of Service. If you do not agree to these terms, you must refrain from using the website and its related services.</p>
+    <h4 className="text-white font-extrabold text-base mt-6">2. User Accounts &amp; Responsibilities</h4>
+    <p>You are responsible for maintaining the confidentiality of your credentials. You agree to notify us immediately of any unauthorized use of your account. We are not liable for any losses caused by unauthorized access.</p>
+    <h4 className="text-white font-extrabold text-base mt-6">3. Acceptable Use</h4>
+    <p>You agree to use Habitry solely for legal and productive purposes. You must not attempt to breach security measures, disrupt backend database integrity, or run automated scripts to spam registration routes.</p>
+  </>
+);
+
 export function AppLayout() {
   const { user, logout, accentColor } = useApp();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [termsOpen, setTermsOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
@@ -161,6 +217,10 @@ export function AppLayout() {
       {/* Dynamic WebGL satin silk ribbons background */}
       <LiteShaderBackground />
 
+      {/* Legal Modals */}
+      <LegalModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy Policy" content={PRIVACY_CONTENT} />
+      <LegalModal isOpen={termsOpen} onClose={() => setTermsOpen(false)} title="Terms of Service" content={TERMS_CONTENT} />
+
       {/* Desktop Sidebar */}
       <motion.aside
         animate={{ width: collapsed ? 68 : 220 }}
@@ -233,6 +293,17 @@ export function AppLayout() {
         {/* Page Content */}
         <main className="flex-1 overflow-y-auto">
           <Outlet />
+
+          {/* Footer — Privacy & Terms */}
+          <footer className="mt-8 px-4 sm:px-6 md:px-8 pb-6">
+            <div className="max-w-6xl mx-auto pt-5 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <p className="text-white/25 text-xs font-medium">© 2026 Habitry. All rights reserved.</p>
+              <div className="flex gap-5 text-xs text-white/30 font-medium">
+                <button onClick={() => setPrivacyOpen(true)} className="hover:text-white/60 transition-colors cursor-pointer">Privacy Policy</button>
+                <button onClick={() => setTermsOpen(true)} className="hover:text-white/60 transition-colors cursor-pointer">Terms of Service</button>
+              </div>
+            </div>
+          </footer>
         </main>
       </div>
     </div>

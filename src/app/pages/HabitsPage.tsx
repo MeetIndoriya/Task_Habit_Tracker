@@ -43,7 +43,7 @@ export default function HabitsPage() {
   }
 
   return (
-    <div className="p-6 md:p-8 max-w-6xl mx-auto overflow-x-hidden">
+    <div className="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto overflow-x-hidden">
       {/* Header */}
       <div className="flex items-start justify-between mb-8">
         <div>
@@ -65,8 +65,8 @@ export default function HabitsPage() {
       </div>
 
       {/* Controls */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        <div className="relative flex-1">
+      <div className="space-y-3 mb-6">
+        <div className="relative">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" />
           <input
             placeholder="Search habits..."
@@ -76,7 +76,7 @@ export default function HabitsPage() {
             style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {(['all', 'completed', 'pending'] as const).map(f => (
             <button
               key={f}
@@ -91,7 +91,7 @@ export default function HabitsPage() {
               {f}
             </button>
           ))}
-          <div className="flex rounded-xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="ml-auto flex rounded-xl overflow-hidden flex-shrink-0" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>
             <button
               onClick={() => setViewMode('grid')}
               className="p-2.5 transition-colors"
@@ -150,7 +150,7 @@ export default function HabitsPage() {
       ) : (
         <AnimatePresence mode="popLayout">
           <div className={viewMode === 'grid'
-            ? 'grid sm:grid-cols-2 lg:grid-cols-3 gap-4'
+            ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'
             : 'space-y-3'
           }>
             {filtered.map(habit => (
