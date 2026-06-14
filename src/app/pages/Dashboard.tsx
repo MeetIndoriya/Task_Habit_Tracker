@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router';
 import { format, isToday, subDays } from 'date-fns';
-import { Plus, Flame, TrendingUp, Target, Calendar, CheckCircle2, Sparkles, BarChart3, Activity, ChevronRight, Mail } from 'lucide-react';
+import { Plus, Flame, TrendingUp, Target, Calendar, CheckCircle2, Sparkles, BarChart3, Activity, ChevronRight, Mail, Check } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { HabitCard } from '../components/habits/HabitCard';
 import { CreateEditHabitModal } from '../components/habits/CreateEditHabitModal';
@@ -39,6 +39,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
+  const [showYesterday, setShowYesterday] = useState(false);
 
   const today = new Date();
   const todayStr = format(today, 'yyyy-MM-dd');
@@ -47,6 +48,12 @@ export default function Dashboard() {
   const completionRate = todayHabits.length > 0
     ? Math.round((completedToday.length / todayHabits.length) * 100)
     : 0;
+
+  // Yesterday's habits for backfill
+  const yesterday = subDays(today, 1);
+  const yesterdayStr = format(yesterday, 'yyyy-MM-dd');
+  const yesterdayHabits = getHabitsForDate(yesterday);
+  const completedYesterday = yesterdayHabits.filter(h => isCompletedOnDate(h, yesterdayStr));
 
   const totalStreak = useMemo(() => habits.reduce((s, h) => s + (h.streak || 0), 0), [habits]);
   const longestStreak = useMemo(() => habits.length > 0 ? Math.max(...habits.map(h => h.longestStreak || 0)) : 0, [habits]);
@@ -280,6 +287,88 @@ export default function Dashboard() {
           >
             <Plus size={16} /> Add habit
           </motion.button>
+
+          {/* Yesterday's Habits - Backfill Section */}
+          {yesterdayHabits.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="mt-6"
+            >
+              <button
+                onClick={() => setShowYesterday(!showYesterday)}
+                className="flex items-center justify-between w-full mb-3 group"
+              >
+                <div className="flex items-center gap-2">
+                  <Calendar size={14} className="text-amber-400" />
+                  <h2 className="text-white/60 font-semibold text-sm">Yesterday's Habits</h2>
+                  <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: 'rgba(245,158,11,0.15)', color: '#fbbf24' }}>
+                    {completedYesterday.length}/{yesterdayHabits.length}
+                  </span>
+                </div>
+                <motion.div
+                  animate={{ rotate: showYesterday ? 180 : 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="text-white/30 group-hover:text-white/50 transition-colors"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+                </motion.div>
+              </button>
+
+              <AnimatePresence>
+                {showYesterday && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="overflow-hidden space-y-2"
+                  >
+                    {yesterdayHabits.map(habit => {
+                      const isDone = isCompletedOnDate(habit, yesterdayStr);
+                      const IconComp = getIconComponent(habit.icon);
+                      return (
+                        <motion.div
+                          key={habit.id}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          className="flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-all hover:bg-white/5"
+                          style={{
+                            background: isDone ? `${habit.color}08` : 'rgba(255,255,255,0.02)',
+                            border: `1px solid ${isDone ? habit.color + '30' : 'rgba(255,255,255,0.06)'}`,
+                          }}
+                          onClick={() => toggleCompletion(habit.id, yesterdayStr)}
+                        >
+                          <div
+                            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                            style={{ background: `${habit.color}15` }}
+                          >
+                            {IconComp && <IconComp size={14} style={{ color: habit.color }} />}
+                          </div>
+                          <span className={`text-sm flex-1 truncate ${isDone ? 'line-through text-white/35' : 'text-white/70'}`}>
+                            {habit.name}
+                          </span>
+                          <div
+                            className="w-6 h-6 rounded-full flex items-center justify-center transition-all flex-shrink-0"
+                            style={{
+                              background: isDone ? habit.color : 'rgba(255,255,255,0.05)',
+                              border: `2px solid ${isDone ? habit.color : 'rgba(255,255,255,0.15)'}`,
+                            }}
+                          >
+                            {isDone && <Check size={12} className="text-white" strokeWidth={3} />}
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                    <p className="text-white/25 text-xs text-center pt-1">
+                      Tap a habit to mark it as completed for {format(yesterday, 'EEEE, MMM d')}
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          )}
         </div>
 
         {/* Side Panel */}

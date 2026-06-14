@@ -457,7 +457,7 @@ export default function LandingPage() {
           transition={{ duration: 0.7 }}
           className="max-w-3xl mx-auto"
         >
-          {/* Transforming Routine floating badge */}
+          {/* Changelog badge */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -465,7 +465,7 @@ export default function LandingPage() {
             className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-8 shadow-[0_0_15px_rgba(0,237,100,0.1)] select-none"
           >
             <Sparkles size={12} className="animate-spin" style={{ animationDuration: '4s' }} />
-            <span>Transform Your Routine</span>
+            <span>What's New — Backfill Yesterday's Habits &amp; More</span>
           </motion.div>
 
           <h1

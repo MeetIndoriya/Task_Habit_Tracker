@@ -6,6 +6,7 @@ import {
   Sparkles, Bell, Target, ArrowRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { RhythmLogoMark } from './RhythmLogo';
 
 interface TutorialStep {
   id: string;
@@ -15,15 +16,17 @@ interface TutorialStep {
   title: string;
   subtitle: string;
   content: React.ReactNode;
+  customIcon?: React.ReactNode;
 }
 
 const TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: 'welcome',
     icon: Sparkles,
-    iconColor: '#a78bfa',
-    iconBg: 'rgba(124,58,237,0.15)',
+    iconColor: '#00ed64',
+    iconBg: 'rgba(0,237,100,0.12)',
     title: 'Welcome to Habitry! 🎉',
+    customIcon: <RhythmLogoMark size={42} />,
     subtitle: "Your personal habit tracker",
     content: (
       <div className="space-y-4">
@@ -313,7 +316,7 @@ export function TutorialModal({ isOpen, onClose }: TutorialModalProps) {
                     className="w-16 h-16 rounded-2xl flex items-center justify-center"
                     style={{ background: step.iconBg, border: `1px solid ${step.iconColor}30` }}
                   >
-                    <step.icon size={30} style={{ color: step.iconColor }} />
+                    {step.customIcon ? step.customIcon : <step.icon size={30} style={{ color: step.iconColor }} />}
                   </motion.div>
                 </div>
 

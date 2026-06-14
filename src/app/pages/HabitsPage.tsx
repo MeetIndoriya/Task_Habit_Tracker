@@ -43,7 +43,7 @@ export default function HabitsPage() {
   }
 
   return (
-    <div className="p-6 md:p-8 max-w-6xl mx-auto">
+    <div className="p-6 md:p-8 max-w-6xl mx-auto overflow-x-hidden">
       {/* Header */}
       <div className="flex items-start justify-between mb-8">
         <div>
