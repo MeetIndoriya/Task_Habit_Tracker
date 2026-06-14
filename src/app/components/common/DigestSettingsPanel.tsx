@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Mail, Loader, AlertCircle, CheckCircle2, Send } from 'lucide-react';
+import { Mail, Loader, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { notificationsApi } from '../../services/api';
 import type { DigestSettingsPayload } from '../../services/api';
 import { toast } from 'sonner';
@@ -188,8 +188,8 @@ export function DigestSettingsPanel() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-2 pt-2">
+              {/* Save Button */}
+              <div className="pt-2">
                 <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
@@ -204,7 +204,7 @@ export function DigestSettingsPanel() {
                       setLoading(false);
                     }
                   }}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all"
                   style={{
                     background: '#10b981',
                     color: 'white',
@@ -213,35 +213,6 @@ export function DigestSettingsPanel() {
                 >
                   <CheckCircle2 size={14} />
                   Save Settings
-                </motion.button>
-
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={async () => {
-                    try {
-                      setLoading(true);
-                      const res = await notificationsApi.sendTestDigest();
-                      if (res && res.success) {
-                        toast.success('Test digest email sent successfully!');
-                      } else {
-                        toast.error('Failed to send test digest');
-                      }
-                    } catch (e: any) {
-                      toast.error(e.message || 'Error sending test digest');
-                    } finally {
-                      setLoading(false);
-                    }
-                  }}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all cursor-pointer"
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    color: 'white',
-                    border: '1px solid rgba(255, 255, 255, 0.15)'
-                  }}
-                >
-                  <Send size={14} />
-                  Send Test Email
                 </motion.button>
               </div>
             </>
