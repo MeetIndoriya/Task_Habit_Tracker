@@ -6,8 +6,11 @@ import psycopg2
 import psycopg2.pool
 import psycopg2.extras
 import os
+import logging
 from contextlib import contextmanager
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
 
 if not os.getenv("VERCEL"):
     load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
@@ -29,25 +32,47 @@ def _get_pool():
         up.uses_netloc.append("postgresql")
         url = up.urlparse(DATABASE_URL)
         
-        _pool = psycopg2.pool.SimpleConnectionPool(
-            1, 10,
+        # ThreadedConnectionPool is thread-safe (SimpleConnectionPool is NOT).
+        # Pool size 2-25 supports higher concurrency for 100+ users.
+        _pool = psycopg2.pool.ThreadedConnectionPool(
+            2, 25,
             user=url.username,
             password=up.unquote(url.password) if url.password else None,
             host=url.hostname,
             port=url.port,
             database=url.path[1:],
-            sslmode='require'
+            sslmode='require',
+            connect_timeout=10,
+            options='-c statement_timeout=30000',  # 30s query timeout
         )
+        logger.info("Database connection pool created (ThreadedConnectionPool, max=25)")
     return _pool
 
 
 @contextmanager
 def get_connection():
-    """Yields a psycopg2 connection from the pool; auto-returns on exit."""
+    """Yields a psycopg2 connection from the pool; auto-returns on exit.
+    Includes connection health-check: stale/broken connections are discarded."""
     pool = _get_pool()
     conn = pool.getconn()
     try:
+        # Health-check: verify connection is alive before yielding
+        try:
+            conn.isolation_level  # Quick check for closed connection
+            with conn.cursor() as cur:
+                cur.execute("SELECT 1")
+        except (psycopg2.OperationalError, psycopg2.InterfaceError):
+            logger.warning("Stale DB connection detected, reconnecting...")
+            pool.putconn(conn, close=True)
+            conn = pool.getconn()
         yield conn
+    except Exception:
+        # Rollback on any error to prevent transaction leak
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        raise
     finally:
         pool.putconn(conn)
 
@@ -71,6 +96,36 @@ def query_one(sql: str, params: list | tuple | None = None) -> dict | None:
     """Execute a SELECT and return the first row as a dict, or None."""
     rows = query(sql, params)
     return rows[0] if rows else None
+
+
+def query_with_cache(sql: str, params: list | tuple | None = None, cache_ttl: int = 300) -> list[dict]:
+    """Execute SELECT query with caching"""
+    from cache_service import cache_get, cache_set
+    
+    cache_key = f"query:{sql}:{str(params)}"
+    cached_result = cache_get(cache_key)
+    
+    if cached_result is not None:
+        return cached_result
+    
+    result = query(sql, params)
+    cache_set(cache_key, result, cache_ttl)
+    return result
+
+
+def query_one_with_cache(sql: str, params: list | tuple | None = None, cache_ttl: int = 300) -> dict | None:
+    """Execute SELECT query (single row) with caching"""
+    from cache_service import cache_get, cache_set
+    
+    cache_key = f"query_one:{sql}:{str(params)}"
+    cached_result = cache_get(cache_key)
+    
+    if cached_result is not None:
+        return cached_result
+    
+    result = query_one(sql, params)
+    cache_set(cache_key, result, cache_ttl)
+    return result
 
 
 def execute(sql: str, params: list | tuple | None = None):

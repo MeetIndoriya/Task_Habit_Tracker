@@ -5,6 +5,8 @@ Run with:  uvicorn main:app --reload --port 8000
 """
 import os
 import logging
+import json
+import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -13,9 +15,80 @@ import asyncio
 import time
 from collections import defaultdict
 
+# ── Structured Logging Setup ──────────────────────────────────
+
+class JSONFormatter(logging.Formatter):
+    """JSON log formatter for structured logging (monitoring-ready)."""
+    def format(self, record):
+        log_entry = {
+            "timestamp": self.formatTime(record),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info and record.exc_info[0]:
+            log_entry["exception"] = self.formatException(record.exc_info)
+        # Add extra fields if present
+        for key in ("request_id", "method", "path", "status_code", "duration_ms", "client_ip"):
+            if hasattr(record, key):
+                log_entry[key] = getattr(record, key)
+        return json.dumps(log_entry)
+
+# Configure logging
+log_level = os.getenv("LOG_LEVEL", "info").upper()
+handler = logging.StreamHandler()
+handler.setFormatter(JSONFormatter())
+logging.basicConfig(level=getattr(logging, log_level, logging.INFO), handlers=[handler])
 logger = logging.getLogger("habitry")
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
+
+# ── Sentry Error Tracking Setup ──────────────────────────────
+
+SENTRY_DSN = os.getenv("SENTRY_DSN", "")
+IS_PRODUCTION = os.getenv("VERCEL") is not None or os.getenv("ENVIRONMENT") == "production"
+
+if SENTRY_DSN:
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.fastapi import FastApiIntegration
+        from sentry_sdk.integrations.starlette import StarletteIntegration
+
+        sentry_sdk.init(
+            dsn=SENTRY_DSN,
+            environment="production" if IS_PRODUCTION else "development",
+            release=os.getenv("SENTRY_RELEASE", "habitry@1.0.0"),
+            traces_sample_rate=0.3 if IS_PRODUCTION else 1.0,
+            profiles_sample_rate=0.1 if IS_PRODUCTION else 0.5,
+            integrations=[
+                FastApiIntegration(transaction_style="endpoint"),
+                StarletteIntegration(transaction_style="endpoint"),
+            ],
+            # Scrub sensitive data from error reports
+            before_send=lambda event, hint: _scrub_sensitive_data(event),
+            send_default_pii=False,
+        )
+        logger.info("Sentry error tracking initialized")
+    except ImportError:
+        logger.warning("sentry-sdk not installed. Error tracking disabled. Install with: pip install sentry-sdk[fastapi]")
+else:
+    logger.info("SENTRY_DSN not set — error tracking disabled")
+
+
+def _scrub_sensitive_data(event):
+    """Remove sensitive environment variables from Sentry error reports."""
+    sensitive_keys = {"JWT_SECRET", "DATABASE_URL", "GMAIL_PASSWORD", "GMAIL_ADDRESS", "SENTRY_DSN"}
+    if "extra" in event:
+        for key in sensitive_keys:
+            event["extra"].pop(key, None)
+    # Scrub request headers
+    if "request" in event and "headers" in event["request"]:
+        headers = event["request"]["headers"]
+        if isinstance(headers, dict):
+            headers.pop("authorization", None)
+            headers.pop("cookie", None)
+    return event
+
 
 from database import test_connection
 from routers.auth_router  import router as auth_router
@@ -24,8 +97,6 @@ from routers.user_router   import router as user_router
 from routers.notifications_router import router as notifications_router
 
 # ── App init ──────────────────────────────────────────────────
-
-IS_PRODUCTION = os.getenv("VERCEL") is not None or os.getenv("ENVIRONMENT") == "production"
 
 app = FastAPI(
     title       = "Habitry Habit Tracker API",
@@ -46,6 +117,54 @@ app.add_middleware(
     allow_headers     = ["Authorization", "Content-Type", "Accept"],
 )
 
+# ── Middleware: Performance Profiling (API < 500ms target) ────
+
+@app.middleware("http")
+async def performance_profiling_middleware(request: Request, call_next):
+    """Track request duration and log slow requests (>500ms).
+    Adds Server-Timing header for client-side performance monitoring."""
+    request_id = str(uuid.uuid4())[:8]
+    request.state.request_id = request_id
+    start_time = time.perf_counter()
+
+    response = await call_next(request)
+
+    duration_ms = (time.perf_counter() - start_time) * 1000
+    path = request.url.path
+    method = request.method
+
+    # Add Server-Timing header (visible in browser DevTools)
+    response.headers["Server-Timing"] = f"total;dur={duration_ms:.1f}"
+    response.headers["X-Request-ID"] = request_id
+
+    if path.startswith("/api"):
+        log_extra = {
+            "request_id": request_id,
+            "method": method,
+            "path": path,
+            "status_code": response.status_code,
+            "duration_ms": round(duration_ms, 1),
+            "client_ip": request.client.host if request.client else "unknown",
+        }
+
+        if duration_ms > 500:
+            logger.warning(
+                f"SLOW REQUEST: {method} {path} took {duration_ms:.0f}ms (target: <500ms)",
+                extra=log_extra,
+            )
+        elif duration_ms > 200:
+            logger.info(
+                f"{method} {path} → {response.status_code} ({duration_ms:.0f}ms)",
+                extra=log_extra,
+            )
+        else:
+            logger.debug(
+                f"{method} {path} → {response.status_code} ({duration_ms:.0f}ms)",
+                extra=log_extra,
+            )
+
+    return response
+
 # ── Middleware: Rate Limiting ──────────────────────────────────
 
 RATE_LIMIT_STORAGE: dict[str, list[float]] = defaultdict(list)
@@ -62,6 +181,7 @@ async def rate_limit_middleware(request: Request, call_next):
         now = time.time()
         RATE_LIMIT_STORAGE[client_ip] = [t for t in RATE_LIMIT_STORAGE[client_ip] if now - t < RATE_LIMIT_WINDOW]
         if len(RATE_LIMIT_STORAGE[client_ip]) >= RATE_LIMIT_MAX:
+            logger.warning(f"Rate limit exceeded for {client_ip}")
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests. Please try again later."},
@@ -117,20 +237,35 @@ async def add_security_headers(request: Request, call_next):
 async def global_handler(request: Request, exc: Exception):
     # Log the full error internally but never expose it to the client
     logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
+
+    # Report to Sentry if available
+    if SENTRY_DSN:
+        try:
+            import sentry_sdk
+            sentry_sdk.capture_exception(exc)
+        except Exception:
+            pass
+
     return JSONResponse(
         status_code=500,
         content={"detail": "An internal server error occurred. Please try again later."},
     )
 
-# ── Health check ──────────────────────────────────────────────
+# ── Health check (enhanced with performance metrics) ──────────
 
 @app.get("/api/health")
 async def health():
+    start = time.perf_counter()
     db_ok = test_connection()
+    db_latency_ms = round((time.perf_counter() - start) * 1000, 1)
+
     return {
-        "status":   "ok" if db_ok else "degraded",
-        "database": "connected" if db_ok else "unreachable",
-        "version":  "1.0.0",
+        "status":       "ok" if db_ok else "degraded",
+        "database":     "connected" if db_ok else "unreachable",
+        "db_latency_ms": db_latency_ms,
+        "version":      "1.0.0",
+        "environment":  "production" if IS_PRODUCTION else "development",
+        "sentry":       "enabled" if SENTRY_DSN else "disabled",
     }
 
 
@@ -149,6 +284,7 @@ async def startup():
     else:
         print("  [ERROR]  Database: UNREACHABLE -- check DATABASE_URL in .env")
     print(f"  [DOCS]  Docs: http://localhost:{os.getenv('BACKEND_PORT', 8000)}/api/docs")
+    print(f"  [SENTRY] Error tracking: {'ENABLED' if SENTRY_DSN else 'DISABLED (set SENTRY_DSN to enable)'}")
     print("="*50 + "\n")
 
     # Start background tasks (only works in non-serverless mode)
@@ -163,3 +299,4 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("BACKEND_PORT", 8000))
     uvicorn.run("main:app", host="0.0.0.0", port=port, reload=True)
+

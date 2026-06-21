@@ -97,7 +97,7 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="p-6 md:p-8 max-w-6xl mx-auto">
+    <div className="p-6 md:p-8 max-w-6xl mx-auto" role="main" aria-label="Analytics">
       <div className="mb-8">
         <h1 className="text-white font-bold" style={{ fontSize: '1.75rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Analytics</h1>
         <p className="text-white/50 text-sm mt-1">Insights into your habit performance</p>
@@ -138,7 +138,7 @@ export default function AnalyticsPage() {
           <Card>
             <h3 className="text-white font-semibold text-sm mb-4">Weekly Completion Rate</h3>
             <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={weeklyData} barSize={24}>
+              <BarChart data={weeklyData} barSize={24} role="img" aria-label="Weekly completion rate showing percentage per week">
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                 <XAxis dataKey="week" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} domain={[0, 100]} />
@@ -160,7 +160,7 @@ export default function AnalyticsPage() {
           <Card>
             <h3 className="text-white font-semibold text-sm mb-4">30-Day Daily Trend</h3>
             <ResponsiveContainer width="100%" height={200}>
-              <AreaChart data={dailyTrend}>
+              <AreaChart data={dailyTrend} role="img" aria-label="30-day daily completion trend line chart">
                 <defs>
                   <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.3} />
@@ -185,7 +185,7 @@ export default function AnalyticsPage() {
             <Card>
               <h3 className="text-white font-semibold text-sm mb-5">30-Day Rate per Habit</h3>
               <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={habitBars} layout="vertical" barSize={14}>
+                <BarChart data={habitBars} layout="vertical" barSize={14} role="img" aria-label="Completion rate per habit over last 30 days">
                   <XAxis type="number" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, 100]} />
                   <YAxis type="category" dataKey="name" tick={{ fill: 'rgba(255,255,255,0.6)', fontSize: 11 }} axisLine={false} tickLine={false} width={100} />
                   <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color: '#fff' }} cursor={{ fill: 'rgba(255,255,255,0.05)' }} content={({ active, payload }) => {

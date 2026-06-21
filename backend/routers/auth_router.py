@@ -11,6 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 from database import query, query_one, execute, execute_returning
 from auth import hash_password, verify_password, create_access_token, create_password_reset_token, decode_password_reset_token, get_current_user, validate_password_strength
 from email_service import send_password_reset_email
+from cache_service import cache_invalidate
 import re
 import html
 
@@ -250,7 +251,13 @@ async def request_password_reset(body: RequestPasswordResetRequest):
 @router.post("/reset-password")
 async def reset_password(body: ResetPasswordRequest):
     """Reset user password with a valid reset token."""
-    payload = decode_password_reset_token(body.token)
+    try:
+        payload = decode_password_reset_token(body.token)
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset link. Please request a new one."
+        )
 
     user_id = payload.get("sub")
     email = payload.get("email")
@@ -258,32 +265,40 @@ async def reset_password(body: ResetPasswordRequest):
     if not user_id or not email:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid token payload.",
+            detail="Invalid token. Please request a new password reset."
         )
 
-    pw_hash = hash_password(body.password)
-
-    # Enforce password strength on reset
     pw_error = validate_password_strength(body.password)
     if pw_error:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=pw_error,
+            detail=pw_error
         )
 
     # Check user exists
-    existing = query_one('SELECT "UserID" FROM "Users" WHERE "UserID" = %s AND "IsActive" = TRUE', [user_id])
+    existing = query_one(
+        'SELECT "UserID" FROM "Users" WHERE "UserID" = %s AND "IsActive" = TRUE',
+        [user_id]
+    )
     if not existing:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="User not found")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="User account not found."
+        )
 
-    execute('''
-        UPDATE "Users" SET "PasswordHash" = %s, "UpdatedAt" = NOW()
-        WHERE "UserID" = %s
-    ''', [pw_hash, user_id])
-
+    pw_hash = hash_password(body.password)
+    execute(
+        'UPDATE "Users" SET "PasswordHash" = %s, "UpdatedAt" = NOW() WHERE "UserID" = %s',
+        [pw_hash, user_id]
+    )
+    
+    # Invalidate cache after password change
+    cache_invalidate("user")
+    
     return {
         "success": True,
-        "message": "Password has been reset successfully. You can now log in with your new password."
+        "message": "Password reset successful! Redirecting to login...",
+        "redirect": "/login"  # Add explicit redirect
     }
 
 @router.get("/me")

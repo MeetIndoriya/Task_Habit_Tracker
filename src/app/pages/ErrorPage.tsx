@@ -7,7 +7,7 @@ export default function ErrorPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6" style={{ background: '#08080f' }}>
+    <div className="min-h-screen flex items-center justify-center p-6" style={{ background: '#08080f' }} role="alert" aria-label="Error page">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

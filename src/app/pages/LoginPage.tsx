@@ -137,6 +137,8 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
     <div
       className="min-h-screen flex items-center justify-center relative overflow-hidden"
       style={{ background: 'linear-gradient(160deg, #0d0d1a 0%, #0a0a17 60%, #08080f 100%)' }}
+      role="main"
+      aria-label="Authentication"
     >
       {/* Elegant background animation */}
       <ElegantBackground />
@@ -147,6 +149,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
           initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
           onClick={() => navigate('/')}
           className="flex items-center gap-2 text-white/50 hover:text-white/70 mb-8 transition-colors text-sm"
+          aria-label="Go back to home page"
         >
           <ArrowLeft size={16} /> Back to home
         </motion.button>
@@ -192,26 +195,30 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === 'signup' && (
                 <div>
-                  <label className="block text-white/60 text-xs mb-1.5">Full Name</label>
+                  <label htmlFor="name-input" className="block text-white/60 text-xs mb-1.5">Full Name</label>
                   <div className="relative">
-                    <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" />
+                    <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" aria-hidden="true" />
                     <input
+                      id="name-input"
                       type="text"
                       placeholder="Your full name"
                       value={name}
                       onChange={e => { setName(e.target.value); setLocalError(''); }}
                       className="w-full pl-10 pr-4 py-3 rounded-xl text-white text-sm placeholder:text-white/25 outline-none transition-all input-interactive"
                       style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
+                      autoComplete="name"
+                      aria-required="true"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-white/60 text-xs mb-1.5">Email</label>
+                <label htmlFor="email-input" className="block text-white/60 text-xs mb-1.5">Email</label>
                 <div className="relative">
-                  <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" />
+                  <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" aria-hidden="true" />
                   <input
+                    id="email-input"
                     type="email"
                     placeholder="you@example.com"
                     value={email}
@@ -219,15 +226,18 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
                     className="w-full pl-10 pr-4 py-3 rounded-xl text-white text-sm placeholder:text-white/25 outline-none transition-all input-interactive"
                     style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
                     required
+                    autoComplete="email"
+                    aria-required="true"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-white/60 text-xs mb-1.5">Password</label>
+                <label htmlFor="password-input" className="block text-white/60 text-xs mb-1.5">Password</label>
                 <div className="relative">
-                  <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" />
+                  <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" aria-hidden="true" />
                   <input
+                    id="password-input"
                     type={showPass ? 'text' : 'password'}
                     placeholder="••••••••"
                     value={password}
@@ -236,9 +246,13 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
                     style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
                     minLength={6}
                     required
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    aria-required="true"
+                    aria-describedby={error ? 'auth-error' : undefined}
                   />
                   <button type="button" onClick={() => setShowPass(!showPass)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60">
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60"
+                    aria-label={showPass ? 'Hide password' : 'Show password'}>
                     {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
@@ -250,6 +264,9 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
                   initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
                   className="px-3 py-2.5 rounded-xl text-xs text-red-300"
                   style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)' }}
+                  role="alert"
+                  id="auth-error"
+                  aria-live="assertive"
                 >
                   {error}
                 </motion.div>

@@ -123,7 +123,7 @@ export function AppLayout() {
       )}
 
       {/* Nav */}
-      <nav className="flex-1 px-2 space-y-1">
+      <nav className="flex-1 px-2 space-y-1" aria-label="Main navigation">
         {NAV_ITEMS.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
@@ -236,6 +236,7 @@ export function AppLayout() {
           style={{ background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)' }}
           onMouseEnter={(e) => e.currentTarget.style.background = 'var(--accent)'}
           onMouseLeave={(e) => e.currentTarget.style.background = 'var(--card)'}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
         </button>
@@ -273,6 +274,8 @@ export function AppLayout() {
           <button
             className="md:hidden p-2 rounded-lg text-white/50 hover:text-white hover:bg-white/10 transition-all"
             onClick={() => setMobileOpen(!mobileOpen)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -291,7 +294,7 @@ export function AppLayout() {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto" id="main-content" role="main">
           <Outlet />
 
           {/* Footer — Privacy & Terms */}

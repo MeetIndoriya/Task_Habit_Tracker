@@ -65,22 +65,36 @@ const PILLARS = [
 
 /* ── Legal Modal Component ───────────────────────────── */
 function LegalModal({ isOpen, onClose, title, content }: { isOpen: boolean, onClose: () => void, title: string, content: React.ReactNode }) {
+  // Close on Escape key (WCAG 2.1 — keyboard accessible)
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') onClose();
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          onKeyDown={handleKeyDown}
+          onClick={onClose}
+        >
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             className="w-full max-w-2xl max-h-[80vh] overflow-y-auto rounded-2xl border border-white/10 p-6 md:p-8 text-left shadow-2xl relative"
             style={{ background: '#0a0a18' }}
+            onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/5">
-              <h3 className="text-xl font-extrabold text-white">{title}</h3>
+              <h3 className="text-xl font-extrabold text-white" id="modal-title">{title}</h3>
               <button 
                 onClick={onClose}
                 className="text-white/40 hover:text-white text-xs bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg transition-colors font-bold"
+                aria-label={`Close ${title}`}
               >
                 Close
               </button>
@@ -366,6 +380,13 @@ export default function LandingPage() {
         color: '#f1f5f9',
       }}
     >
+      {/* Skip to content link (WCAG 2.1 — keyboard navigation) */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#00ed64] focus:text-slate-950 focus:font-bold focus:text-sm"
+      >
+        Skip to main content
+      </a>
       {/* ── Lite WebGL Shader — base layer */}
       <LiteShaderBackground />
 
@@ -466,6 +487,7 @@ export default function LandingPage() {
       <nav
         className="relative z-10 flex items-center justify-between px-6 md:px-16 py-5"
         style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
+        aria-label="Main navigation"
       >
         <div className="flex items-center gap-2.5">
           <div className="logo-interactive icon-shine inline-flex rounded-xl overflow-hidden" style={{ width: 36, height: 36 }}>
@@ -513,7 +535,7 @@ export default function LandingPage() {
       </nav>
 
       {/* ── HERO ───────────────────────────────── */}
-      <section className="relative z-10 flex flex-col items-center justify-center text-center px-6 pt-24 pb-12">
+      <section id="main-content" className="relative z-10 flex flex-col items-center justify-center text-center px-6 pt-24 pb-12" aria-label="Hero">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
@@ -593,7 +615,7 @@ export default function LandingPage() {
       />
 
       {/* ── FEATURES ───────────────────────────── */}
-      <section id="features" className="relative z-10 py-28 px-6">
+      <section id="features" className="relative z-10 py-28 px-6" aria-label="Features">
         <div className="max-w-5xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -657,7 +679,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── FOOTER ─────────────────────────────── */}
-      <footer className="relative z-10 pt-20 pb-10 px-6 border-t border-white/5 bg-black/20 backdrop-blur-md">
+      <footer className="relative z-10 pt-20 pb-10 px-6 border-t border-white/5 bg-black/20 backdrop-blur-md" role="contentinfo">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
           <div className="md:col-span-2">
             <div className="flex items-center gap-2.5 mb-6">
@@ -714,9 +736,9 @@ export default function LandingPage() {
           <div>
             <h4 className="text-white font-extrabold mb-5 uppercase tracking-wider text-xs text-white/80">Connect</h4>
             <ul className="space-y-3 text-sm text-white/55 font-semibold">
-              <li><a href="#" className="hover:text-[var(--accent)] transition-colors">Twitter</a></li>
-              <li><a href="#" className="hover:text-[var(--accent)] transition-colors">Discord</a></li>
-              <li><a href="#" className="hover:text-[var(--accent)] transition-colors">Support</a></li>
+              <li><a href="#" className="hover:text-[var(--accent)] transition-colors" aria-label="Follow us on Twitter">Twitter</a></li>
+              <li><a href="#" className="hover:text-[var(--accent)] transition-colors" aria-label="Join our Discord">Discord</a></li>
+              <li><a href="#" className="hover:text-[var(--accent)] transition-colors" aria-label="Get support">Support</a></li>
             </ul>
           </div>
         </div>
