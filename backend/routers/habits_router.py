@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 from auth import get_current_user
-from database import query, query_one, execute
+from database import query, query_one, execute, query_with_cache
+from cache_service import cache_invalidate
 
 # UUID format regex for path parameter validation
 UUID_REGEX = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.IGNORECASE)
@@ -77,7 +78,7 @@ def _parse_habit(row: dict) -> dict:
 @router.get("")
 async def get_habits(current_user: dict = Depends(get_current_user)):
     """Returns all active habits for the authenticated user."""
-    rows = query(HABITS_SELECT_SQL, [current_user["sub"]])
+    rows = query_with_cache(HABITS_SELECT_SQL, [current_user["sub"]], cache_ttl=300)
     return [_parse_habit(r) for r in rows]
 
 
@@ -139,6 +140,7 @@ async def create_habit(
     if not habit_row:
         raise HTTPException(status_code=500, detail="Habit created but could not retrieve it")
 
+    cache_invalidate(current_user["sub"])
     return _parse_habit(habit_row)
 
 
@@ -211,6 +213,7 @@ async def update_habit(
             UPDATE "Habits" SET {", ".join(sets)}
             WHERE "HabitID" = %s AND "UserID" = %s
         ''', params)
+        cache_invalidate(current_user["sub"])
 
     # Fetch updated habit
     habit_row = query_one(f'''
@@ -250,6 +253,7 @@ async def delete_habit(
         WHERE "HabitID" = %s AND "UserID" = %s
     ''', [habit_id, current_user["sub"]])
 
+    cache_invalidate(current_user["sub"])
     return {"success": True}
 
 
@@ -295,6 +299,8 @@ async def toggle_completion(
             VALUES (%s, %s, %s)
         ''', [habit_id, current_user["sub"], body.date])
         is_completed = True
+
+    cache_invalidate(current_user["sub"])
 
     # If completed, create notifications
     if is_completed:

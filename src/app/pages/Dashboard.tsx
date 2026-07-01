@@ -685,63 +685,6 @@ export default function Dashboard() {
         }}
         editingHabit={editingHabit}
       />
-
-      {/* Beautiful Footer */}
-      <footer className="mt-16 pt-10 border-t border-white/5" role="contentinfo">
-        <div className="max-w-5xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-          {/* Brand block */}
-          <div className="flex items-center gap-3.5">
-            <div className="relative">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center z-10 relative"
-                style={{
-                  background: "var(--accent-bg)",
-                  border: "1px solid var(--accent-glow)",
-                  boxShadow: "0 0 12px var(--accent-glow)",
-                }}
-              >
-                <RhythmLogoMark size={20} />
-              </div>
-              <div
-                className="absolute inset-0 rounded-xl animate-ping opacity-20"
-                style={{
-                  background: "var(--accent-bg)",
-                  animationDuration: "2.5s",
-                }}
-              />
-            </div>
-
-            <div className="text-left">
-              <p
-                className="text-sm font-bold tracking-widest uppercase"
-                style={{ color: "var(--accent)", letterSpacing: "0.12em" }}
-              >
-                Habitry
-              </p>
-              <p className="text-xs mt-0.5 text-white/45">
-                Build the habits that build you
-              </p>
-            </div>
-          </div>
-
-          {/* Links */}
-          <div className="flex gap-6 text-sm text-white/45">
-            <a href="#" className="hover:text-white transition-colors">
-              Support
-            </a>
-            <a href="#" className="hover:text-white transition-colors">
-              Privacy
-            </a>
-            <a href="#" className="hover:text-white transition-colors">
-              Terms
-            </a>
-          </div>
-
-          <div className="text-xs text-white/30">
-            © 2026 Habitry. All rights reserved.
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

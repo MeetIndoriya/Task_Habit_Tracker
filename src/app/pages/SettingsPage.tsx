@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router';
 import { TutorialModal } from '../components/common/TutorialModal';
 import { DigestSettingsPanel } from '../components/common/DigestSettingsPanel';
 import { toast } from 'sonner';
+import { SettingsPageSkeleton } from '../components/common/Skeleton';
 
 const ACCENT_COLORS = [
   { name: 'MongoDB Green', value: '#00ed64' },
@@ -64,7 +65,11 @@ function Toggle({ enabled, onChange, color = '#7c3aed' }: { enabled: boolean; on
 }
 
 export default function SettingsPage() {
-  const { user, logout, updateUser, habits, isFirstLogin, accentColor, setAccentColor, theme, setTheme } = useApp();
+  const { user, isLoading, logout, updateUser, habits, isFirstLogin, accentColor, setAccentColor, theme, setTheme } = useApp();
+
+  if (isLoading || !user) {
+    return <SettingsPageSkeleton />;
+  }
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState(user?.notifications ?? true);
   const [streakAlerts, setStreakAlerts] = useState(true);
@@ -263,7 +268,7 @@ export default function SettingsPage() {
         <h3 className="text-white/50 text-xs uppercase tracking-widest mb-3 px-1">Email Digest</h3>
         <DigestSettingsPanel />
       </div>
-
+  
       {/* Help & Support */}
       <Section title="Help">
         <SettingRow icon={HelpCircle} label="View Tutorial" desc="Replay the onboarding walkthrough" color="#7c3aed">

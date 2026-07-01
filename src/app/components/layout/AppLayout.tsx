@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -10,7 +10,9 @@ import { format } from 'date-fns';
 import { RhythmLogoMark } from '../common/RhythmLogo';
 import { NotificationPanel } from '../common/NotificationPanel';
 import { ProfileDropdown } from '../common/ProfileDropdown';
-import { LiteShaderBackground } from '../landing/LiteShaderBackground';
+
+// Lazy load the heavy WebGL shader background
+const LiteShaderBackground = lazy(() => import('../landing/LiteShaderBackground').then(m => ({ default: m.LiteShaderBackground })));
 
 const NAV_ITEMS = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -215,7 +217,9 @@ export function AppLayout() {
   return (
     <div className="flex h-screen overflow-hidden relative" style={{ background: 'var(--background)' }}>
       {/* Dynamic WebGL satin silk ribbons background */}
-      <LiteShaderBackground />
+      <Suspense fallback={null}>
+        <LiteShaderBackground />
+      </Suspense>
 
       {/* Legal Modals */}
       <LegalModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy Policy" content={PRIVACY_CONTENT} />

@@ -9,7 +9,7 @@
  */
 import {
   createContext, useContext, useState, useEffect,
-  useCallback, useRef, type ReactNode,
+  useCallback, useMemo, useRef, type ReactNode,
 } from 'react';
 import { format, subDays, isSameDay, parseISO } from 'date-fns';
 import {
@@ -311,7 +311,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // ── Auth actions ────────────────────────────────────────────
 
-  const _onAuthSuccess = async (res: AuthResponse, firstLogin: boolean) => {
+  const _onAuthSuccess = useCallback(async (res: AuthResponse, firstLogin: boolean) => {
     setToken(res.token);
     setUser({
       id:           res.user_id,
@@ -324,9 +324,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setIsFirstLogin(firstLogin || res.is_first_login);
     setAuthError(null);
     await loadHabits();
-  };
+  }, [loadHabits]);
 
-  const login = async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string) => {
     setAuthError(null);
     // Clear old state before login
     setUser(null);
@@ -338,9 +338,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAuthError(err.message);
       throw err;
     }
-  };
+  }, [_onAuthSuccess]);
 
-  const register = async (name: string, email: string, password: string) => {
+  const register = useCallback(async (name: string, email: string, password: string) => {
     setAuthError(null);
     // Clear old state before registration
     setUser(null);
@@ -352,19 +352,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAuthError(err.message);
       throw err;
     }
-  };
+  }, [_onAuthSuccess]);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     clearToken();
     setUser(null);
     setHabits([]);
     setIsFirstLogin(false);
     setAuthError(null);
-  };
+  }, []);
 
-  const dismissTutorial = () => setIsFirstLogin(false);
+  const dismissTutorial = useCallback(() => setIsFirstLogin(false), []);
 
-  const updateUser = async (changes: Partial<UserProfile>) => {
+  const updateUser = useCallback(async (changes: Partial<UserProfile>) => {
     if (!user) return;
     // Optimistic update
     setUser(prev => prev ? { ...prev, ...changes, weekStartsOn: changes.weekStartsOn ?? prev.weekStartsOn } : prev);
@@ -380,11 +380,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       console.error('Failed to update profile:', e);
       // We should ideally revert the optimistic update here if it failed
     }
-  };
+  }, [user]);
 
   // ── Habit actions ───────────────────────────────────────────
 
-  const addHabit = async (
+  const addHabit = useCallback(async (
     h: Omit<Habit, 'id' | 'streak' | 'longestStreak' | 'completedDates' | 'createdAt'>
   ) => {
     const days = h.schedule.type === 'daily' ? [0,1,2,3,4,5,6] : (h.schedule.days ?? []);
@@ -400,9 +400,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       reminder_time:    h.reminder.time,
     });
     setHabits(prev => [apiHabitToHabit(apiHabit), ...prev]);
-  };
+  }, []);
 
-  const updateHabit = async (id: string, changes: Partial<Habit>) => {
+  const updateHabit = useCallback(async (id: string, changes: Partial<Habit>) => {
     // Optimistic update
     setHabits(prev => prev.map(h => h.id === id ? { ...h, ...changes } : h));
 
@@ -427,9 +427,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await loadHabits();
       throw e;
     }
-  };
+  }, [loadHabits]);
 
-  const deleteHabit = async (id: string) => {
+  const deleteHabit = useCallback(async (id: string) => {
     // Optimistic remove
     setHabits(prev => prev.filter(h => h.id !== id));
     try {
@@ -438,9 +438,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await loadHabits(); // revert
       throw e;
     }
-  };
+  }, [loadHabits]);
 
-  const toggleCompletion = async (habitId: string, dateStr?: string) => {
+  const toggleCompletion = useCallback(async (habitId: string, dateStr?: string) => {
     const today = dateStr || format(new Date(), 'yyyy-MM-dd');
 
     // Optimistic update
@@ -465,7 +465,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       await loadHabits();
       throw e;
     }
-  };
+  }, [loadHabits]);
 
   // ── Pure helpers ────────────────────────────────────────────
 
@@ -506,16 +506,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // ── Context value ───────────────────────────────────────────
 
+  const contextValue = useMemo(() => ({
+    user, isLoading, authError, isFirstLogin,
+    login, register, logout, updateUser, dismissTutorial,
+    habits, habitsLoading,
+    addHabit, updateHabit, deleteHabit, toggleCompletion,
+    getHabitsForDate, isCompletedOnDate, getCompletionRateForRange,
+    accentColor, setAccentColor,
+    theme, setTheme,
+  }), [
+    user, isLoading, authError, isFirstLogin,
+    login, register, logout, updateUser, dismissTutorial,
+    habits, habitsLoading,
+    addHabit, updateHabit, deleteHabit, toggleCompletion,
+    getHabitsForDate, isCompletedOnDate, getCompletionRateForRange,
+    accentColor, setAccentColor,
+    theme, setTheme,
+  ]);
+
   return (
-    <AppContext.Provider value={{
-      user, isLoading, authError, isFirstLogin,
-      login, register, logout, updateUser, dismissTutorial,
-      habits, habitsLoading,
-      addHabit, updateHabit, deleteHabit, toggleCompletion,
-      getHabitsForDate, isCompletedOnDate, getCompletionRateForRange,
-      accentColor, setAccentColor,
-      theme, setTheme,
-    }}>
+    <AppContext.Provider value={contextValue}>
       {children}
     </AppContext.Provider>
   );

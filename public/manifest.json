@@ -1,0 +1,17 @@
+{
+  "short_name": "Rhythm",
+  "name": "Rhythm Habit Tracker",
+  "description": "Build daily habits, track streaks, and visualize your progress.",
+  "icons": [
+    {
+      "src": "/habitry-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#08080f",
+  "theme_color": "#7c3aed",
+  "display": "standalone",
+  "orientation": "portrait-primary"
+}

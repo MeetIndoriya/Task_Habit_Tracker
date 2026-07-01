@@ -11,6 +11,8 @@ import { HeatmapGrid } from '../components/common/HeatmapGrid';
 import { StreakBadge } from '../components/common/StreakBadge';
 import { CreateEditHabitModal } from '../components/habits/CreateEditHabitModal';
 import { getIconComponent } from '../data/iconLibrary';
+import { HabitDetailSkeleton, Skeleton } from '../components/common/Skeleton';
+import { LazySection } from '../components/common/LazySection';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip,
   BarChart, Bar, ResponsiveContainer, CartesianGrid,
@@ -27,10 +29,14 @@ const TOOLTIP_STYLE = {
 export default function HabitDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { habits, deleteHabit, isCompletedOnDate, getCompletionRateForRange, getHabitsForDate } = useApp();
+  const { habits, habitsLoading, deleteHabit, isCompletedOnDate, getCompletionRateForRange, getHabitsForDate } = useApp();
   const [editOpen, setEditOpen] = useState(false);
 
   const habit = habits.find(h => h.id === id);
+
+  if (habitsLoading && habits.length === 0) {
+    return <HabitDetailSkeleton />;
+  }
 
   if (!habit) {
     return (
@@ -241,70 +247,97 @@ export default function HabitDetailPage() {
         </div>
       </motion.div>
 
-      {/* Year Heatmap */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        className="rounded-2xl p-5 mb-6 overflow-hidden"
-        style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+      {/* Year Heatmap — lazy-loaded since it's below the fold */}
+      <LazySection
+        minHeight={160}
+        fallback={
+          <div className="rounded-2xl p-5 mb-6" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <Skeleton className="w-28 h-4 rounded-lg mb-4" />
+            <Skeleton className="w-full h-[100px] rounded-xl" />
+          </div>
+        }
       >
-        <h3 className="text-white font-semibold text-sm mb-4">Year Overview</h3>
-        <HeatmapGrid habit={habit} weeks={52} />
-      </motion.div>
-
-      {/* Charts Row */}
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Monthly Bar */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="rounded-2xl p-5"
+          transition={{ delay: 0.15 }}
+          className="rounded-2xl p-5 mb-6 overflow-hidden"
           style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
         >
-          <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
-            <BarChart3 size={15} className="text-white/40" /> Monthly Completion
-          </h3>
-          <ResponsiveContainer width="100%" height={180}>
-            <BarChart data={monthlyData} barSize={24}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-              <XAxis dataKey="month" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} domain={[0, 100]} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color: '#fff' }} formatter={(v: any) => [`${v}%`, 'Rate']} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
-              <Bar dataKey="rate" radius={[4, 4, 0, 0]} fill={habit.color} />
-            </BarChart>
-          </ResponsiveContainer>
+          <h3 className="text-white font-semibold text-sm mb-4">Year Overview</h3>
+          <HeatmapGrid habit={habit} weeks={52} />
         </motion.div>
+      </LazySection>
 
-        {/* Streak trend */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-          className="rounded-2xl p-5"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
-        >
-          <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
-            <TrendingUp size={15} className="text-white/40" /> Streak Progression (30d)
-          </h3>
-          <ResponsiveContainer width="100%" height={180}>
-            <AreaChart data={dailyTrend}>
-              <defs>
-                <linearGradient id={`grad-${habit.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={habit.color} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={habit.color} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-              <XAxis dataKey="date" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 9 }} axisLine={false} tickLine={false} interval={6} />
-              <YAxis tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color: '#fff' }} formatter={(v: any) => [`${v}d`, 'Streak']} />
-              <Area type="monotone" dataKey="streak" stroke={habit.color} fill={`url(#grad-${habit.id})`} strokeWidth={2} dot={false} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </motion.div>
-      </div>
+      {/* Charts Row — lazy-loaded since they're below the fold */}
+      <LazySection
+        minHeight={240}
+        fallback={
+          <div className="grid md:grid-cols-2 gap-6">
+            {[1, 2].map(i => (
+              <div key={i} className="rounded-2xl p-5" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <div className="flex items-center gap-2 mb-4">
+                  <Skeleton className="w-4 h-4 rounded flex-shrink-0" />
+                  <Skeleton className="w-32 h-4 rounded-lg" />
+                </div>
+                <Skeleton className="w-full h-[180px] rounded-xl" />
+              </div>
+            ))}
+          </div>
+        }
+      >
+        <div className="grid md:grid-cols-2 gap-6">
+          {/* Monthly Bar */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="rounded-2xl p-5"
+            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+          >
+            <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
+              <BarChart3 size={15} className="text-white/40" /> Monthly Completion
+            </h3>
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={monthlyData} barSize={24}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                <XAxis dataKey="month" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} domain={[0, 100]} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color: '#fff' }} formatter={(v: any) => [`${v}%`, 'Rate']} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
+                <Bar dataKey="rate" radius={[4, 4, 0, 0]} fill={habit.color} />
+              </BarChart>
+            </ResponsiveContainer>
+          </motion.div>
+
+          {/* Streak trend */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25 }}
+            className="rounded-2xl p-5"
+            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}
+          >
+            <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
+              <TrendingUp size={15} className="text-white/40" /> Streak Progression (30d)
+            </h3>
+            <ResponsiveContainer width="100%" height={180}>
+              <AreaChart data={dailyTrend}>
+                <defs>
+                  <linearGradient id={`grad-${habit.id}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={habit.color} stopOpacity={0.3} />
+                    <stop offset="95%" stopColor={habit.color} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
+                <XAxis dataKey="date" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 9 }} axisLine={false} tickLine={false} interval={6} />
+                <YAxis tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} itemStyle={{ color: '#fff' }} formatter={(v: any) => [`${v}d`, 'Streak']} />
+                <Area type="monotone" dataKey="streak" stroke={habit.color} fill={`url(#grad-${habit.id})`} strokeWidth={2} dot={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </motion.div>
+        </div>
+      </LazySection>
 
       <CreateEditHabitModal isOpen={editOpen} onClose={() => setEditOpen(false)} editingHabit={habit} />
     </div>

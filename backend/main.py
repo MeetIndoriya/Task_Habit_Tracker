@@ -271,6 +271,19 @@ async def health():
 
 # ── Startup ───────────────────────────────────────────────────
 
+async def clean_expired_cache_task():
+    """Periodically purges expired cache entries to prevent memory leaks."""
+    while True:
+        try:
+            from cache_service import cache_clear_expired
+            cleared = cache_clear_expired()
+            if cleared > 0:
+                logger.info(f"Cleaned {cleared} expired cache entries in background")
+        except Exception as e:
+            logger.error(f"Error cleaning expired cache: {e}")
+        await asyncio.sleep(600)  # Every 10 minutes
+
+
 @app.on_event("startup")
 async def startup():
     print("\n" + "="*50)
@@ -293,6 +306,8 @@ async def startup():
         from services.reminder_service import check_and_create_reminders
         asyncio.create_task(send_scheduled_digests())
         asyncio.create_task(check_and_create_reminders())
+        asyncio.create_task(clean_expired_cache_task())
+
 
 
 if __name__ == "__main__":
