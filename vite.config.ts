@@ -32,25 +32,10 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('three')) {
-              return 'three';
-            }
-            if (id.includes('recharts')) {
-              return 'recharts';
-            }
-            if (id.includes('@mui')) {
-              return 'mui';
-            }
-            if (id.includes('@radix-ui')) {
-              return 'radix';
-            }
-            if (id.includes('react') || id.includes('scheduler') || id.includes('react-dom') || id.includes('react-router')) {
-              return 'vendor-react';
-            }
-            return 'vendor-others';
-          }
+        manualChunks: {
+          // Only isolate large, self-contained libraries with no React dependency
+          'three': ['three'],
+          'recharts': ['recharts'],
         },
       },
     },
