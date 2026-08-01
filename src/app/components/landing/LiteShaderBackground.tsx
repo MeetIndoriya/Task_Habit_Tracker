@@ -164,10 +164,11 @@ export function LiteShaderBackground() {
 
     let animId: number;
     const startTime = performance.now();
+    const isMobile = window.innerWidth < 768 || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const resize = () => {
-      // Render at half resolution for performance (it's blurry by nature anyway)
-      const dpr = Math.min(window.devicePixelRatio, 1.5);
+      // Lower resolution on mobile for maximum GPU efficiency
+      const dpr = isMobile ? 0.75 : Math.min(window.devicePixelRatio, 1.5);
       canvas.width  = Math.floor(window.innerWidth  * dpr * 0.5);
       canvas.height = Math.floor(window.innerHeight * dpr * 0.5);
       gl.viewport(0, 0, canvas.width, canvas.height);
@@ -184,8 +185,7 @@ export function LiteShaderBackground() {
       return [r, g, b];
     };
 
-    const render = () => {
-      const t = (performance.now() - startTime) / 1000;
+    const drawFrame = (t: number) => {
       gl.uniform1f(timeLoc, t);
       gl.uniform2f(resLoc, canvas.width, canvas.height);
       gl.uniform1f(themeLoc, themeRef.current === 'luxury-light' ? 1.0 : 0.0);
@@ -194,13 +194,28 @@ export function LiteShaderBackground() {
       gl.uniform3f(accentLoc, ar, ag, ab);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      animId = requestAnimationFrame(render);
     };
 
-    render();
+    if (isMobile) {
+      // Render a single high-performance static frame on mobile to save GPU battery & scrolling performance
+      drawFrame(1.0);
+    } else {
+      let lastTime = 0;
+      const render = () => {
+        const now = performance.now();
+        // Limit desktop frame rate to max 60 FPS
+        if (now - lastTime >= 15) {
+          lastTime = now;
+          const t = (now - startTime) / 1000;
+          drawFrame(t);
+        }
+        animId = requestAnimationFrame(render);
+      };
+      render();
+    }
 
     return () => {
-      cancelAnimationFrame(animId);
+      if (animId) cancelAnimationFrame(animId);
       window.removeEventListener('resize', resize);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);

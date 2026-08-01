@@ -22,8 +22,9 @@ export function ParticleBackground() {
 
     let animId: number;
     let particles: Particle[] = [];
-    const PARTICLE_COUNT = 75;
-    const CONNECTION_DISTANCE = 140;
+    const isMobile = window.innerWidth < 768 || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const PARTICLE_COUNT = isMobile ? 18 : 75;
+    const CONNECTION_DISTANCE = isMobile ? 90 : 140;
     const COLORS = ['#7c3aed', '#a78bfa', '#06b6d4', '#818cf8', '#c4b5fd'];
 
     const resize = () => {
@@ -46,9 +47,16 @@ export function ParticleBackground() {
     window.addEventListener('resize', resize);
     for (let i = 0; i < PARTICLE_COUNT; i++) particles.push(createParticle());
 
-    let frame = 0;
+    let lastFrameTime = 0;
     const animate = () => {
-      frame++;
+      const now = performance.now();
+      // Throttle mobile rendering to 30 FPS for battery saving
+      if (isMobile && now - lastFrameTime < 33) {
+        animId = requestAnimationFrame(animate);
+        return;
+      }
+      lastFrameTime = now;
+
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       // Draw gradient background
@@ -70,10 +78,7 @@ export function ParticleBackground() {
           const dist = Math.sqrt(dx * dx + dy * dy);
           if (dist < CONNECTION_DISTANCE) {
             const alpha = (1 - dist / CONNECTION_DISTANCE) * 0.25;
-            const grd = ctx.createLinearGradient(particles[i].x, particles[i].y, particles[j].x, particles[j].y);
-            grd.addColorStop(0, `rgba(124,58,237,${alpha})`);
-            grd.addColorStop(1, `rgba(6,182,212,${alpha})`);
-            ctx.strokeStyle = grd;
+            ctx.strokeStyle = `rgba(124,58,237,${alpha})`;
             ctx.lineWidth = 0.8;
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
@@ -93,15 +98,6 @@ export function ParticleBackground() {
 
         const pulsedRadius = p.radius + Math.sin(p.pulsePhase) * 0.5;
         const pulsedOpacity = p.opacity + Math.sin(p.pulsePhase) * 0.1;
-
-        // Glow
-        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, pulsedRadius * 4);
-        glow.addColorStop(0, p.color.replace(')', `, ${pulsedOpacity})`).replace('rgb', 'rgba'));
-        glow.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, pulsedRadius * 4, 0, Math.PI * 2);
-        ctx.fill();
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, pulsedRadius, 0, Math.PI * 2);

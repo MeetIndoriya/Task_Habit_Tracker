@@ -50,17 +50,17 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.2 }}
       onMouseMove={(e) => {
+        if (window.matchMedia('(pointer: coarse)').matches) return;
         const rect = e.currentTarget.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
         e.currentTarget.style.setProperty('--mouse-x', `${x}px`);
         e.currentTarget.style.setProperty('--mouse-y', `${y}px`);
       }}
-      className="relative rounded-2xl cursor-pointer group card-interactive"
+      className="relative rounded-2xl cursor-pointer group card-interactive glass-card"
       style={{
         background: 'rgba(255,255,255,0.03)',
         border: `1px solid ${isCompleted ? habit.color + '40' : 'rgba(255,255,255,0.07)'}`,
-        backdropFilter: 'blur(12px)',
         ['--habit-accent-color' as any]: habit.color,
       }}
       onClick={() => onViewDetail(habit)}

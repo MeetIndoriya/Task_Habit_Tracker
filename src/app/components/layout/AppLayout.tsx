@@ -252,15 +252,16 @@ export function AppLayout() {
           <>
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
               className="fixed inset-0 z-40 md:hidden"
-              style={{ background: 'rgba(0,0,0,0.6)' }}
+              style={{ background: 'rgba(0,0,0,0.7)' }}
               onClick={() => setMobileOpen(false)}
             />
             <motion.aside
               initial={{ x: -240 }} animate={{ x: 0 }} exit={{ x: -240 }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed left-0 top-0 bottom-0 z-50 w-60 md:hidden bg-sidebar backdrop-blur-xl"
-              style={{ borderRight: '1px solid var(--border)' }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="fixed left-0 top-0 bottom-0 z-50 w-60 md:hidden bg-sidebar"
+              style={{ borderRight: '1px solid var(--border)', willChange: 'transform' }}
             >
               <SidebarContent />
             </motion.aside>
