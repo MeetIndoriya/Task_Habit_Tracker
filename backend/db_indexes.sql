@@ -21,7 +21,7 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user ON "Notifications" ("UserID");
 CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON "Notifications" ("UserID", "IsRead");
 
 -- Digest tracking
-CREATE INDEX IF NOT EXISTS idx_digests_user_week ON "DigestsSent" ("UserID", "WeekOf");
+CREATE INDEX IF NOT EXISTS idx_digests_user_sent ON "DigestEmails" ("UserID", "SentAt");
 
 -- Query statistics
 ANALYZE "Users";

@@ -6,6 +6,7 @@ import os
 import asyncio
 from uuid import uuid4
 from datetime import datetime, timedelta
+from urllib.parse import quote_plus
 from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, EmailStr, Field
 from database import query, query_one, execute, execute_returning
@@ -99,7 +100,7 @@ async def register(body: RegisterRequest):
 
     pw_hash = hash_password(body.password)
     avatar = (
-        f"https://ui-avatars.com/api/?name={sanitized_name.replace(' ', '+')}"
+        f"https://ui-avatars.com/api/?name={quote_plus(body.name.strip())}"
         "&background=7c3aed&color=fff&size=128"
     )
     new_user_id = str(uuid4())
@@ -193,7 +194,7 @@ async def login(body: LoginRequest):
     if email in FAILED_LOGINS:
         FAILED_LOGINS[email] = {"count": 0, "lockout_until": None}
 
-    token = create_access_token(str(row["UserID"]), body.email)
+    token = create_access_token(str(row["UserID"]), email)
 
     return AuthResponse(
         token           = token,
@@ -215,30 +216,26 @@ async def request_password_reset(body: RequestPasswordResetRequest):
     email_lower = body.email.lower()
 
     row = query_one('''
-        SELECT "UserID", "Name", "Email"
+        SELECT "UserID", "Name", "Email", "PasswordHash"
         FROM "Users"
         WHERE LOWER("Email") = LOWER(%s) AND "IsActive" = TRUE
     ''', [email_lower])
 
-    if not row:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="You are not an existing user in our system. Please sign up first.",
-        )
+    if row:
+        pw_prefix = (row.get("PasswordHash") or "")[:12]
+        reset_token = create_password_reset_token(email_lower, str(row["UserID"]), pw_prefix)
 
-    reset_token = create_password_reset_token(email_lower, str(row["UserID"]))
-
-    try:
-        email_sent = send_password_reset_email(
-            user_email=body.email,
-            user_name=row["Name"],
-            reset_token=reset_token,
-            app_base_url=os.getenv("FRONTEND_URL", "https://task-habit-tracker-three.vercel.app")
-        )
-        if not email_sent:
-            print(f"⚠️  Warning: Failed to send password reset email to {body.email}")
-    except Exception as e:
-        print(f"❌ Error sending password reset email: {str(e)}")
+        try:
+            email_sent = send_password_reset_email(
+                user_email=body.email,
+                user_name=row["Name"],
+                reset_token=reset_token,
+                app_base_url=os.getenv("FRONTEND_URL", "https://task-habit-tracker-three.vercel.app")
+            )
+            if not email_sent:
+                print(f"Warning: Failed to send password reset email to {body.email}")
+        except Exception as e:
+            print(f"Error sending password reset email: {str(e)}")
 
     return {
         "success": True,
@@ -253,7 +250,9 @@ async def reset_password(body: ResetPasswordRequest):
     """Reset user password with a valid reset token."""
     try:
         payload = decode_password_reset_token(body.token)
-    except Exception as e:
+    except HTTPException:
+        raise
+    except Exception:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired reset link. Please request a new one."
@@ -275,15 +274,21 @@ async def reset_password(body: ResetPasswordRequest):
             detail=pw_error
         )
 
-    # Check user exists
+    # Check user exists and reset token hasn't already been consumed
     existing = query_one(
-        'SELECT "UserID" FROM "Users" WHERE "UserID" = %s AND "IsActive" = TRUE',
+        'SELECT "UserID", "PasswordHash" FROM "Users" WHERE "UserID" = %s AND "IsActive" = TRUE',
         [user_id]
     )
     if not existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="User account not found."
+        )
+    token_pwh = payload.get("pwh")
+    if token_pwh is not None and token_pwh != (existing.get("PasswordHash") or "")[:12]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This reset link has already been used. Please request a new one."
         )
 
     pw_hash = hash_password(body.password)

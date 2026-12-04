@@ -1,5 +1,6 @@
-# API requirements - Python 3.12 compatible
+# API requirements - Python 3.12+ compatible
 fastapi==0.115.6
+uvicorn[standard]>=0.32.0
 pydantic==2.10.5
 pydantic-settings==2.7.1
 psycopg2-binary==2.9.10

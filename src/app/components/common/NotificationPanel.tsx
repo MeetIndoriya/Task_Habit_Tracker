@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Bell, X, Check, Mail, Flame, Target, AlertCircle, Zap } from 'lucide-react';
 import { notificationsApi } from '../../services/api';
 import { playNotificationSound, initAudioContext, enableAudioContext } from '../../utils/notificationSound';
+import { toast } from 'sonner';
 import type { Notification } from '../../types';
 
 export function NotificationPanel() {
@@ -86,6 +87,7 @@ export function NotificationPanel() {
       );
       setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (error) {
+      toast.error('Failed to mark notification as read.');
       console.error('Failed to mark notification as read:', error);
     }
   };
@@ -98,6 +100,7 @@ export function NotificationPanel() {
         setUnreadCount(prev => Math.max(0, prev - 1));
       }
     } catch (error) {
+      toast.error('Failed to delete notification.');
       console.error('Failed to delete notification:', error);
     }
   };
@@ -315,13 +318,10 @@ export function NotificationPanel() {
 
               {/* Footer */}
               {notifications.length > 0 && (
-                <div className="p-3 border-t border-white/10 text-center">
-                  <button
-                    onClick={() => {/* Navigate to notifications page */}}
-                    className="text-xs text-white/60 hover:text-white transition-colors"
-                  >
-                    View all notifications
-                  </button>
+                <div className="px-4 py-2.5 border-t border-white/10 text-center">
+                  <span className="text-[11px] text-white/40">
+                    {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+                  </span>
                 </div>
               )}
             </motion.div>

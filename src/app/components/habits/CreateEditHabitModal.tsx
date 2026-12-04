@@ -6,7 +6,8 @@ import {
 import { useApp } from '../../context/AppContext';
 import { ICON_LIBRARY, ICON_CATEGORIES, CATEGORY_MAP } from '../../data/iconLibrary';
 import { COLOR_PALETTE, COLOR_GROUPS } from '../../data/colorPalette';
-import type { Habit } from '../../types';
+import { toast } from 'sonner';
+import type { Habit, ScheduleType } from '../../types';
 
 
 interface CreateEditHabitModalProps {
@@ -24,7 +25,7 @@ const DEFAULT_FORM = {
   icon: 'Star',
   color: '#7c3aed',
   category: 'Mind',
-  scheduleType: 'daily' as 'daily' | 'weekly',
+  scheduleType: 'daily' as ScheduleType,
   days: [] as number[],
   reminderEnabled: false,
   reminderTime: '08:00',
@@ -39,7 +40,10 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
   const [form, setForm] = useState(DEFAULT_FORM);
   const [isSaving, setIsSaving] = useState(false);
 
+  const [formError, setFormError] = useState('');
+
   useEffect(() => {
+    setFormError('');
     if (editingHabit) {
       setForm({
         name: editingHabit.name,
@@ -77,14 +81,22 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
     }));
   };
 
-  const handleSubmit = () => {
-    if (!form.name.trim()) return;
+  const handleSubmit = async () => {
+    setFormError('');
+    if (!form.name.trim()) {
+      setFormError('Please enter a habit name.');
+      return;
+    }
+    if (form.scheduleType === 'weekly' && form.days.length === 0) {
+      setFormError('Please select at least one day for a weekly habit.');
+      setActiveTab('schedule');
+      return;
+    }
     setIsSaving(true);
-    
-    setTimeout(() => {
+    try {
       const habitData = {
-        name: form.name,
-        description: form.description,
+        name: form.name.trim(),
+        description: form.description.trim(),
         icon: form.icon,
         color: form.color,
         category: form.category,
@@ -98,13 +110,20 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
         },
       };
       if (editingHabit) {
-        updateHabit(editingHabit.id, habitData);
+        await updateHabit(editingHabit.id, habitData);
+        toast.success('Habit updated successfully!');
       } else {
-        addHabit(habitData);
+        await addHabit(habitData);
+        toast.success('Habit created successfully!');
       }
-      setIsSaving(false);
       onClose();
-    }, 400);
+    } catch (err: any) {
+      const msg = err?.message || 'Could not save habit. Please try again.';
+      setFormError(msg);
+      toast.error(msg);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const SelectedIconComp = ICON_LIBRARY.find(i => i.name === form.icon)?.component;
@@ -403,6 +422,13 @@ export function CreateEditHabitModal({ isOpen, onClose, editingHabit }: CreateEd
             </div>
 
             {/* Footer */}
+            {formError && (
+              <div className="px-6 pb-2">
+                <p className="text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2" role="alert">
+                  {formError}
+                </p>
+              </div>
+            )}
             <div className="px-6 py-4 flex justify-between items-center" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
               <div className="flex gap-1">
                 {tabs.map((tab, i) => (

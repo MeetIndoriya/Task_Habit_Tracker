@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS "Users" (
     "Avatar" TEXT,
     "Notifications" BOOLEAN DEFAULT TRUE,
     "WeekStartsOn" INTEGER DEFAULT 0, -- 0 for Sunday, 1 for Monday
+    "IsActive" BOOLEAN NOT NULL DEFAULT TRUE,
     "CreatedAt" TIMESTAMPTZ DEFAULT NOW(),
     "UpdatedAt" TIMESTAMPTZ DEFAULT NOW()
 );
@@ -466,3 +467,6 @@ WHERE "ScheduleType" = 'daily' AND "ScheduleDays" != '[0,1,2,3,4,5,6]';
 UPDATE "Habits" 
 SET "ReminderTime" = NULL 
 WHERE "ReminderEnabled" = FALSE AND "ReminderTime" IS NOT NULL;
+
+-- Migration: Ensure Users.IsActive exists for soft-delete and auth queries
+ALTER TABLE "Users" ADD COLUMN IF NOT EXISTS "IsActive" BOOLEAN NOT NULL DEFAULT TRUE;

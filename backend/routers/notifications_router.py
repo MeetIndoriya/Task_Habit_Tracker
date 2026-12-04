@@ -3,6 +3,7 @@ routers/notifications_router.py
 Notification and Email Digest endpoints: /api/notifications/*
 """
 import os
+import re
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from typing import Optional, List
@@ -12,6 +13,7 @@ from database import query, query_one, execute
 from email_service import send_weekly_digest_email
 
 router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
+UUID_REGEX = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.IGNORECASE)
 
 
 # ── Types ──────────────────────────────────────────────────────
@@ -89,6 +91,8 @@ async def get_unread_notifications(current_user: dict = Depends(get_current_user
 @router.post("/{notification_id}/read")
 async def mark_as_read(notification_id: str, current_user: dict = Depends(get_current_user)):
     """Marks a specific notification as read."""
+    if not UUID_REGEX.match(notification_id):
+        raise HTTPException(status_code=400, detail="Invalid notification ID format")
     existing = query_one('''
         SELECT "NotificationID" FROM "Notifications"
         WHERE "NotificationID" = %s AND "UserID" = %s
@@ -125,6 +129,8 @@ async def delete_all_notifications(current_user: dict = Depends(get_current_user
 @router.delete("/{notification_id}")
 async def delete_notification(notification_id: str, current_user: dict = Depends(get_current_user)):
     """Deletes a specific notification."""
+    if not UUID_REGEX.match(notification_id):
+        raise HTTPException(status_code=400, detail="Invalid notification ID format")
     existing = query_one('''
         SELECT "NotificationID" FROM "Notifications"
         WHERE "NotificationID" = %s AND "UserID" = %s
@@ -239,6 +245,8 @@ async def send_test_digest(current_user: dict = Depends(get_current_user)):
         else:
             raise HTTPException(status_code=500, detail="Failed to send email")
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

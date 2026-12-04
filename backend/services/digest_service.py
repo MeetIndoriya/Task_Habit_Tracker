@@ -3,13 +3,18 @@ services/digest_service.py
 Background task for scheduled email digests (PostgreSQL version).
 """
 import asyncio
+import logging
 from datetime import datetime, timedelta
 from database import query, query_one, execute
 from email_service import send_weekly_digest_email
 
+logger = logging.getLogger("habitry.digest")
+_db_error_logged = False
+
 
 async def send_scheduled_digests():
     """Background task to check and send scheduled email digests. Runs every minute."""
+    global _db_error_logged
     while True:
         try:
             now = datetime.now()
@@ -20,6 +25,7 @@ async def send_scheduled_digests():
             settings = query(
                 'SELECT "UserID", "Frequency", "DayOfWeek", "Time" FROM "DigestSettings" WHERE "Enabled" = TRUE'
             )
+            _db_error_logged = False
 
             for setting in settings:
                 user_id = setting["UserID"]
@@ -63,7 +69,9 @@ async def send_scheduled_digests():
                         await process_user_digest(user_id)
 
         except Exception as e:
-            print(f"Error in digest scheduler: {e}")
+            if not _db_error_logged:
+                logger.warning(f"Error in digest scheduler: {e}")
+                _db_error_logged = True
 
         await asyncio.sleep(60)
 

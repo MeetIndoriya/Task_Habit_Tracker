@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { Mail, Loader, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { notificationsApi } from '../../services/api';
@@ -9,6 +9,12 @@ export function DigestSettingsPanel() {
   const [settings, setSettings] = useState<DigestSettingsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
+  const isDirtyRef = useRef(false);
+
+  const updateSettings = (next: DigestSettingsPayload) => {
+    isDirtyRef.current = true;
+    setSettings(next);
+  };
 
   useEffect(() => {
     fetchSettings();
@@ -18,10 +24,12 @@ export function DigestSettingsPanel() {
     try {
       setLoading(true);
       const data = await notificationsApi.getDigestSettings();
+      isDirtyRef.current = false;
       setSettings(data);
     } catch (error) {
       console.error('Failed to fetch digest settings:', error);
-      // Set defaults
+      // Set defaults without triggering an immediate auto-save
+      isDirtyRef.current = false;
       setSettings({
         enabled: true,
         frequency: 'weekly',
@@ -34,15 +42,16 @@ export function DigestSettingsPanel() {
   };
 
 
-  // Auto-save settings when they change
+  // Auto-save settings only when modified by the user
   useEffect(() => {
-    if (!settings) return;
+    if (!settings || !isDirtyRef.current) return;
 
     const saveSettings = async () => {
       try {
         await notificationsApi.updateDigestSettings(settings);
+        isDirtyRef.current = false;
       } catch (error) {
-        console.error('Failed to save digest settings:', error);
+        toast.error('Could not save email digest settings.');
       }
     };
 
@@ -114,7 +123,7 @@ export function DigestSettingsPanel() {
               <p className="text-white/40 text-xs mt-0.5">Receive a summary of your progress</p>
             </div>
             <button
-              onClick={() => setSettings({ ...settings, enabled: !settings.enabled })}
+              onClick={() => updateSettings({ ...settings, enabled: !settings.enabled })}
               className="relative w-11 h-6 rounded-full transition-all flex-shrink-0"
               style={{ background: settings.enabled ? '#10b981' : 'rgba(255,255,255,0.1)' }}
             >
@@ -135,7 +144,7 @@ export function DigestSettingsPanel() {
                   {['daily', 'weekly'].map(freq => (
                     <button
                       key={freq}
-                      onClick={() => setSettings({ ...settings, frequency: freq as any })}
+                      onClick={() => updateSettings({ ...settings, frequency: freq as any })}
                       className="flex-1 px-3 py-2 rounded-lg text-sm transition-colors capitalize"
                       style={{
                         background: settings.frequency === freq ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.04)',
@@ -155,7 +164,7 @@ export function DigestSettingsPanel() {
                   <p className="text-white text-sm mb-2">Send on</p>
                   <select
                     value={settings.day_of_week || 0}
-                    onChange={e => setSettings({ ...settings, day_of_week: parseInt(e.target.value) })}
+                    onChange={e => updateSettings({ ...settings, day_of_week: parseInt(e.target.value) })}
                     className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm outline-none focus:border-white/30 transition-colors"
                   >
                     {days.map((day, idx) => (
@@ -173,7 +182,7 @@ export function DigestSettingsPanel() {
                 <input
                   type="time"
                   value={settings.time || '09:00'}
-                  onChange={e => setSettings({ ...settings, time: e.target.value })}
+                  onChange={e => updateSettings({ ...settings, time: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm outline-none focus:border-white/30 transition-colors"
                 />
               </div>

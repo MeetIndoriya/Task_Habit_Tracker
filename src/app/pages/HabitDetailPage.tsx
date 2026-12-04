@@ -13,6 +13,7 @@ import { CreateEditHabitModal } from '../components/habits/CreateEditHabitModal'
 import { getIconComponent } from '../data/iconLibrary';
 import { HabitDetailSkeleton, Skeleton } from '../components/common/Skeleton';
 import { LazySection } from '../components/common/LazySection';
+import { toast } from 'sonner';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip,
   BarChart, Bar, ResponsiveContainer, CartesianGrid,
@@ -34,31 +35,9 @@ export default function HabitDetailPage() {
 
   const habit = habits.find(h => h.id === id);
 
-  if (habitsLoading && habits.length === 0) {
-    return <HabitDetailSkeleton />;
-  }
-
-  if (!habit) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full text-white/40 gap-4">
-        <p>Habit not found</p>
-        <button onClick={() => navigate('/habits')} className="text-violet-400 hover:underline">Back to habits</button>
-      </div>
-    );
-  }
-
-  const IC = getIconComponent(habit.icon);
-  const rate7 = getCompletionRateForRange(habit, 7);
-  const rate30 = getCompletionRateForRange(habit, 30);
-  const rate90 = getCompletionRateForRange(habit, 90);
-
-  const handleDelete = () => {
-    deleteHabit(habit.id);
-    navigate('/habits');
-  };
-
-  // Monthly bar data (last 6 months)
+  // Monthly bar data (last 6 months) — declared before early returns (Rules of Hooks)
   const monthlyData = useMemo(() => {
+    if (!habit) return [];
     return Array.from({ length: 6 }, (_, i) => {
       const targetMonth = subMonths(new Date(), 5 - i);
       let total = 0, done = 0;
@@ -75,10 +54,11 @@ export default function HabitDetailPage() {
       }
       return { month: format(targetMonth, 'MMM'), rate: total > 0 ? Math.round((done / total) * 100) : 0, done, total };
     });
-  }, [habit]);
+  }, [habit, isCompletedOnDate]);
 
   // Daily trend (last 30 days)
   const dailyTrend = useMemo(() => {
+    if (!habit) return [];
     let streak = 0;
     return Array.from({ length: 30 }, (_, i) => {
       const date = subDays(new Date(), 29 - i);
@@ -92,7 +72,34 @@ export default function HabitDetailPage() {
         streak,
       };
     });
-  }, [habit]);
+  }, [habit, isCompletedOnDate]);
+
+  if (habitsLoading && habits.length === 0) {
+    return <HabitDetailSkeleton />;
+  }
+
+  if (!habit) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-white/40 gap-4">
+        <p>Habit not found</p>
+        <button onClick={() => navigate('/habits')} className="text-violet-400 hover:underline">Back to habits</button>
+      </div>
+    );
+  }
+
+  const IC = getIconComponent(habit.icon);
+  const rate7 = getCompletionRateForRange(habit, 7);
+  const rate30 = getCompletionRateForRange(habit, 30);
+
+  const handleDelete = async () => {
+    try {
+      await deleteHabit(habit.id);
+      toast.success(`"${habit.name}" deleted.`);
+      navigate('/habits');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to delete habit.');
+    }
+  };
 
   const scheduleText = () => {
     if (habit.schedule.type === 'daily') return 'Every day';

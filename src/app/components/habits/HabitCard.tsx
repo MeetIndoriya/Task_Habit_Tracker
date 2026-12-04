@@ -5,6 +5,7 @@ import { Check, MoreHorizontal, Edit2, Trash2, TrendingUp, Flame } from 'lucide-
 import { useApp } from '../../context/AppContext';
 import { StreakBadge } from '../common/StreakBadge';
 import { getIconComponent, CATEGORY_MAP } from '../../data/iconLibrary';
+import { toast } from 'sonner';
 import type { Habit } from '../../types';
 
 interface HabitCardProps {
@@ -24,13 +25,27 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
   const rate7 = getCompletionRateForRange(habit, 7);
   const IconComp = getIconComponent(habit.icon);
 
-  const handleToggle = (e: React.MouseEvent) => {
+  const handleToggle = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!isCompleted) {
       setJustCompleted(true);
       setTimeout(() => setJustCompleted(false), 600);
     }
-    toggleCompletion(habit.id);
+    try {
+      await toggleCompletion(habit.id);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update habit completion. Please try again.');
+    }
+  };
+
+  const handleDelete = async () => {
+    setMenuOpen(false);
+    try {
+      await deleteHabit(habit.id);
+      toast.success(`"${habit.name}" deleted.`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to delete habit. Please try again.');
+    }
   };
 
   const scheduleLabel = () => {
@@ -142,7 +157,7 @@ export function HabitCard({ habit, onEdit, onViewDetail, compact = false }: Habi
                         <motion.button
                           whileHover={{ backgroundColor: 'rgba(239, 68, 68, 0.1)' }}
                           whileTap={{ scale: 0.98 }}
-                          onClick={() => { deleteHabit(habit.id); setMenuOpen(false); }}
+                          onClick={handleDelete}
                           className="flex items-center gap-3 w-full px-4 py-3 text-red-400 text-sm transition-all duration-200 select-none"
                           title="Delete habit"
                         >

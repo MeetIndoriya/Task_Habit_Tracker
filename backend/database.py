@@ -24,13 +24,16 @@ _pool = None
 def _get_pool():
     global _pool
     if _pool is None:
-        if not DATABASE_URL:
+        if not os.getenv("VERCEL"):
+            load_dotenv(os.path.join(os.path.dirname(__file__), '.env'), override=True)
+        db_url = os.getenv("DATABASE_URL", "")
+        if not db_url:
             raise RuntimeError("DATABASE_URL environment variable is not set")
         
         # Parse the DATABASE_URL into parts to avoid encoding issues with '#' or other chars
         import urllib.parse as up
         up.uses_netloc.append("postgresql")
-        url = up.urlparse(DATABASE_URL)
+        url = up.urlparse(db_url)
         
         # ThreadedConnectionPool is thread-safe (SimpleConnectionPool is NOT).
         # Pool size 2-25 supports higher concurrency for 100+ users.
@@ -185,12 +188,9 @@ def exec_sp_list(sp_name: str, params: dict | None = None) -> list[dict]:
 def test_connection() -> bool:
     """Returns True if the database is reachable."""
     try:
-        print("[DB] Testing connection...")
         rows = query("SELECT 1 AS ok")
-        if rows:
-            print("[DB] Connection successful.")
         return bool(rows)
     except Exception as e:
-        print(f"[DB] Connection failed: {type(e).__name__}")
+        logger.warning(f"Database connection check failed ({type(e).__name__}): {e}")
         return False
 

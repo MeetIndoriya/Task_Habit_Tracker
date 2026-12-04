@@ -6,7 +6,7 @@ import {
   LineChart, Line, PieChart, Pie, Cell, AreaChart, Area,
   CartesianGrid, Legend,
 } from 'recharts';
-import { TrendingUp, Award, Flame, Target, Zap } from 'lucide-react';
+import { TrendingUp, Award, Flame, Target, Zap, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getIconComponent } from '../data/iconLibrary';
 import { AnalyticsPageSkeleton } from '../components/common/Skeleton';
@@ -102,6 +102,15 @@ export default function AnalyticsPage() {
         <h1 className="text-white font-bold" style={{ fontSize: '1.75rem', fontFamily: 'Plus Jakarta Sans, sans-serif' }}>Analytics</h1>
         <p className="text-white/50 text-sm mt-1">Insights into your habit performance</p>
       </div>
+
+      {habits.length === 0 ? (
+        <Card className="text-center py-16">
+          <Sparkles size={32} className="text-violet-400/40 mx-auto mb-3" />
+          <p className="text-white/60 text-sm font-medium">No habit data to analyze yet</p>
+          <p className="text-white/35 text-xs mt-1">Create and check off habits to unlock weekly trends and streak leaderboards.</p>
+        </Card>
+      ) : (
+        <>
 
       {/* Top Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -266,6 +275,8 @@ export default function AnalyticsPage() {
           </div>
         </Card>
       </motion.div>
+        </>
+      )}
     </div>
   );
 }

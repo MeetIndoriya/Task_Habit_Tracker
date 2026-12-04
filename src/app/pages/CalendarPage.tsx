@@ -8,6 +8,7 @@ import {
 import { ChevronLeft, ChevronRight, Check, Circle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getIconComponent } from '../data/iconLibrary';
+import { toast } from 'sonner';
 import { CalendarPageSkeleton } from '../components/common/Skeleton';
 
 const DAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -218,7 +219,14 @@ export default function CalendarPage() {
                             <span className="text-white text-sm flex-1 truncate">{habit.name}</span>
                             {canEdit && (
                               <button
-                                onClick={() => toggleCompletion(habit.id, selectedDateStr)}
+                                onClick={async () => {
+                                  try {
+                                    await toggleCompletion(habit.id, selectedDateStr);
+                                  } catch (err: any) {
+                                    toast.error(err?.message || 'Failed to update completion.');
+                                  }
+                                }}
+                                aria-label={`Toggle ${habit.name}`}
                                 className="w-7 h-7 rounded-full flex items-center justify-center transition-all flex-shrink-0"
                                 style={{
                                   background: done ? habit.color : 'rgba(255,255,255,0.06)',
@@ -247,6 +255,16 @@ export default function CalendarPage() {
                         );
                       })}
                     </div>
+                  )}
+                  {selectedHabits.length > 0 && selectedDate > new Date(new Date().setHours(23, 59, 59, 999)) && (
+                    <p className="text-white/30 text-xs text-center mt-3">
+                      Future dates cannot be marked complete yet.
+                    </p>
+                  )}
+                  {selectedHabits.length > 0 && selectedDate < new Date(new Date().setHours(0, 0, 0, 0)) && (
+                    <p className="text-white/30 text-xs text-center mt-3">
+                      Past records are read-only here. Use Dashboard to backfill yesterday.
+                    </p>
                   )}
                 </motion.div>
               </AnimatePresence>

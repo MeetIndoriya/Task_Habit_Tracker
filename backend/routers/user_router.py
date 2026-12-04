@@ -3,6 +3,7 @@ routers/user_router.py
 User profile endpoints: /api/user/*
 """
 import os
+import re
 import asyncio
 import html
 from urllib.parse import urlparse
@@ -12,6 +13,9 @@ from typing import Optional
 from auth import get_current_user
 from database import query, query_one, execute
 from email_service import send_weekly_digest_email
+from cache_service import cache_invalidate
+
+DATA_IMAGE_REGEX = re.compile(r'^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$')
 
 router = APIRouter(prefix="/api/user", tags=["User"])
 
@@ -42,7 +46,7 @@ async def get_profile(current_user: dict = Depends(get_current_user)):
 
 class UpdateProfileBody(BaseModel):
     name:           Optional[str]  = Field(default=None, max_length=100)
-    avatar:         Optional[str]  = Field(default=None, max_length=500)
+    avatar:         Optional[str]  = Field(default=None, max_length=750000)
     notifications:  Optional[bool] = None
     week_starts_on: Optional[int]  = Field(default=None, ge=0, le=1)
 
@@ -60,10 +64,15 @@ async def update_profile(
             raise HTTPException(status_code=400, detail="Name cannot be empty.")
         sets.append('"Name" = %s'); params.append(sanitized_name)
     if body.avatar is not None:
-        # Validate avatar URL scheme
-        parsed = urlparse(body.avatar)
-        if parsed.scheme not in ('http', 'https', ''):
-            raise HTTPException(status_code=400, detail="Invalid avatar URL.")
+        # Allow http/https URLs, safe raster base64 data URIs, or empty string to clear
+        if body.avatar:
+            if body.avatar.startswith("data:"):
+                if not DATA_IMAGE_REGEX.match(body.avatar):
+                    raise HTTPException(status_code=400, detail="Unsupported avatar image format.")
+            else:
+                parsed = urlparse(body.avatar)
+                if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+                    raise HTTPException(status_code=400, detail="Invalid avatar URL.")
         sets.append('"Avatar" = %s'); params.append(body.avatar)
     if body.notifications is not None:
         sets.append('"Notifications" = %s'); params.append(body.notifications)
@@ -80,7 +89,7 @@ async def update_profile(
 
     row = query_one('''
         SELECT "UserID", "Name", "Email", "Avatar", "Notifications", "WeekStartsOn"
-        FROM "Users" WHERE "UserID" = %s
+        FROM "Users" WHERE "UserID" = %s AND "IsActive" = TRUE
     ''', [current_user["sub"]])
 
     if not row:
@@ -109,7 +118,12 @@ async def get_stats(current_user: dict = Depends(get_current_user)):
     ''', [current_user["sub"]] * 4)
 
     if not row:
-        return {"total_habits": 0, "completed_today": 0, "total_completions": 0}
+        return {
+            "total_habits": 0,
+            "completed_today": 0,
+            "total_completions": 0,
+            "last_completion": None,
+        }
     return {
         "total_habits":      row.get("TotalHabits", 0),
         "completed_today":   row.get("CompletedToday", 0),
@@ -133,6 +147,7 @@ async def delete_account(current_user: dict = Depends(get_current_user)):
         WHERE "UserID" = %s
     ''', [current_user["sub"]])
 
+    cache_invalidate(current_user["sub"])
     return {"success": True, "message": "Account deleted"}
 
 # ── POST /api/user/demo-email ──────────────────────────────────
@@ -180,5 +195,7 @@ async def send_demo_email(current_user: dict = Depends(get_current_user)):
             return {"success": True, "message": f"Test digest email sent to {user_email}"}
         else:
             raise HTTPException(status_code=500, detail="Failed to send email")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Email sending failed: {str(e)}")

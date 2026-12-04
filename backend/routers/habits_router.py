@@ -4,6 +4,7 @@ CRUD endpoints for habits: /api/habits/*
 """
 import json
 import re
+from datetime import datetime, timedelta
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
@@ -11,6 +12,7 @@ from typing import Optional
 from auth import get_current_user
 from database import query, query_one, execute, query_with_cache
 from cache_service import cache_invalidate
+from schedule_utils import parse_schedule_days, is_date_scheduled
 
 # UUID format regex for path parameter validation
 UUID_REGEX = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', re.IGNORECASE)
@@ -38,12 +40,7 @@ HABITS_SELECT_SQL = '''
 
 def _parse_habit(row: dict) -> dict:
     """Convert a DB habit row to the format the frontend expects."""
-    schedule_days = None
-    if row.get("ScheduleDays"):
-        try:
-            schedule_days = json.loads(row["ScheduleDays"])
-        except Exception:
-            schedule_days = []
+    schedule_days = parse_schedule_days(row.get("ScheduleDays")) if row.get("ScheduleDays") else None
 
     completed_dates = []
     if row.get("CompletedDates"):
@@ -147,15 +144,22 @@ async def create_habit(
 # ── PUT /api/habits/{habit_id} ────────────────────────────────
 
 class UpdateHabitBody(BaseModel):
-    name:             Optional[str]       = None
-    description:      Optional[str]       = None
-    icon:             Optional[str]       = None
-    color:            Optional[str]       = None
-    category:         Optional[str]       = None
-    schedule_type:    Optional[str]       = None
+    name:             Optional[str]       = Field(default=None, min_length=1, max_length=200)
+    description:      Optional[str]       = Field(default=None, max_length=1000)
+    icon:             Optional[str]       = Field(default=None, max_length=50)
+    color:            Optional[str]       = Field(default=None, max_length=7)
+    category:         Optional[str]       = Field(default=None, max_length=50)
+    schedule_type:    Optional[str]       = Field(default=None, pattern=r'^(daily|weekly|custom)$')
     schedule_days:    Optional[list[int]] = None
     reminder_enabled: Optional[bool]      = None
-    reminder_time:    Optional[str]       = None
+    reminder_time:    Optional[str]       = Field(default=None, pattern=r'^\d{2}:\d{2}$')
+
+    @field_validator('color')
+    @classmethod
+    def validate_color(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None and not COLOR_HEX_REGEX.match(v):
+            raise ValueError('Color must be a valid hex color code (e.g. #7c3aed)')
+        return v
 
 @router.put("/{habit_id}")
 async def update_habit(
@@ -164,9 +168,12 @@ async def update_habit(
     current_user: dict = Depends(get_current_user),
 ):
     """Updates an existing habit. Only the owner can update."""
+    if not UUID_REGEX.match(habit_id):
+        raise HTTPException(status_code=400, detail="Invalid habit ID format")
+
     # Check ownership
     existing = query_one('''
-        SELECT "HabitID" FROM "Habits"
+        SELECT "HabitID", "ReminderEnabled" FROM "Habits"
         WHERE "HabitID" = %s AND "UserID" = %s AND "IsActive" = TRUE
     ''', [habit_id, current_user["sub"]])
 
@@ -195,16 +202,23 @@ async def update_habit(
         else:
             schedule_days_json = json.dumps(body.schedule_days or [])
         params.append(schedule_days_json)
+    elif body.schedule_days is not None:
+        sets.append('"ScheduleDays" = %s')
+        params.append(json.dumps(body.schedule_days))
+
+    effective_reminder_enabled = (
+        body.reminder_enabled
+        if body.reminder_enabled is not None
+        else bool(existing.get("ReminderEnabled"))
+    )
     if body.reminder_enabled is not None:
         sets.append('"ReminderEnabled" = %s'); params.append(body.reminder_enabled)
-        # If disabling reminder, also clear reminder_time
         if not body.reminder_enabled:
             sets.append('"ReminderTime" = %s'); params.append(None)
-    
-    if body.reminder_time is not None:
-        # Only set reminder_time if reminder_enabled is True (or being set to True)
+
+    if body.reminder_time is not None and effective_reminder_enabled:
         sets.append('"ReminderTime" = %s')
-        params.append(body.reminder_time[:5] if body.reminder_enabled else None)
+        params.append(body.reminder_time[:5])
 
     if sets:
         sets.append('"UpdatedAt" = NOW()')
@@ -240,6 +254,9 @@ async def delete_habit(
     current_user: dict = Depends(get_current_user),
 ):
     """Soft-deletes a habit (marks IsActive=FALSE)."""
+    if not UUID_REGEX.match(habit_id):
+        raise HTTPException(status_code=400, detail="Invalid habit ID format")
+
     existing = query_one('''
         SELECT "HabitID" FROM "Habits"
         WHERE "HabitID" = %s AND "UserID" = %s AND "IsActive" = TRUE
@@ -269,9 +286,13 @@ async def toggle_completion(
     current_user: dict = Depends(get_current_user),
 ):
     """Toggles a habit completion for a given date."""
-    # Validate habit_id is a UUID
+    # Validate habit_id is a UUID and date is a valid calendar date
     if not UUID_REGEX.match(habit_id):
         raise HTTPException(status_code=400, detail="Invalid habit ID format")
+    try:
+        current_date = datetime.strptime(body.date, "%Y-%m-%d").date()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid calendar date")
     # Verify ownership
     existing = query_one('''
         SELECT "HabitID" FROM "Habits"
@@ -315,30 +336,17 @@ async def toggle_completion(
                     completed_dates = [d.strip() for d in habit_data["CompletedDates"].split(",") if d.strip()]
 
                 # Streak calculation
-                from datetime import datetime, timedelta
                 schedule_type = habit_data.get("ScheduleType", "daily")
-                schedule_days = []
-                if habit_data.get("ScheduleDays"):
-                    try:
-                        schedule_days = [int(d) for d in str(habit_data["ScheduleDays"]).split(",") if d.strip()]
-                    except: pass
-
-                def is_scheduled(check_date):
-                    if schedule_type == "daily": return True
-                    if schedule_type == "weekly":
-                        js_day = (check_date.weekday() + 1) % 7
-                        return js_day in schedule_days
-                    return True
+                schedule_days = parse_schedule_days(habit_data.get("ScheduleDays"))
 
                 completed_dates_set = set(completed_dates)
-                current_date = datetime.strptime(body.date, "%Y-%m-%d").date()
 
                 streak = 0
                 if body.date in completed_dates_set:
                     streak = 1
                     check_date = current_date - timedelta(days=1)
                     while True:
-                        if is_scheduled(check_date):
+                        if is_date_scheduled(check_date, schedule_type, schedule_days):
                             if check_date.strftime("%Y-%m-%d") in completed_dates_set:
                                 streak += 1
                             else:

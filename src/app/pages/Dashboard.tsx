@@ -26,6 +26,7 @@ import { getIconComponent } from "../data/iconLibrary";
 import { RhythmLogoMark } from "../components/common/RhythmLogo";
 import { DashboardSkeleton } from "../components/common/Skeleton";
 
+import { toast } from "sonner";
 import type { Habit } from "../types";
 
 const GREET = () => {
@@ -493,9 +494,13 @@ export default function Dashboard() {
                               : "rgba(255,255,255,0.02)",
                             border: `1px solid ${isDone ? habit.color + "30" : "rgba(255,255,255,0.06)"}`,
                           }}
-                          onClick={() =>
-                            toggleCompletion(habit.id, yesterdayStr)
-                          }
+                          onClick={async () => {
+                            try {
+                              await toggleCompletion(habit.id, yesterdayStr);
+                            } catch (err: any) {
+                              toast.error(err?.message || "Could not update yesterday's habit.");
+                            }
+                          }}
                         >
                           <div
                             className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"

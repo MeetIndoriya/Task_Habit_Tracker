@@ -228,7 +228,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Theme is locked to dark mode by default
-  const theme = 'dark';
+  const theme = 'dark' as const;
   const setTheme = useCallback((newTheme: 'dark' | 'luxury-light') => {
     // Keep it strictly dark mode
   }, []);
@@ -366,6 +366,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const updateUser = useCallback(async (changes: Partial<UserProfile>) => {
     if (!user) return;
+    const previousUser = user;
     // Optimistic update
     setUser(prev => prev ? { ...prev, ...changes, weekStartsOn: changes.weekStartsOn ?? prev.weekStartsOn } : prev);
     try {
@@ -377,8 +378,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       setUser(prev => prev ? { ...prev, ...updated, weekStartsOn: updated.weekStartsOn as 0 | 1 } : prev);
     } catch (e) {
-      console.error('Failed to update profile:', e);
-      // We should ideally revert the optimistic update here if it failed
+      setUser(previousUser);
+      throw e;
     }
   }, [user]);
 

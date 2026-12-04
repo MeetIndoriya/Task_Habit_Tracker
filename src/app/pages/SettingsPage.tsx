@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Bell, Shield, LogOut, ChevronRight,
-  Check, Sparkles, Mail, Camera, User, HelpCircle, MessageSquare
+  Check, Sparkles, Mail, Camera, HelpCircle, Trash2, X
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { userApi } from '../services/api';
 import { useNavigate } from 'react-router';
 import { TutorialModal } from '../components/common/TutorialModal';
 import { DigestSettingsPanel } from '../components/common/DigestSettingsPanel';
@@ -65,48 +66,107 @@ function Toggle({ enabled, onChange, color = '#7c3aed' }: { enabled: boolean; on
 }
 
 export default function SettingsPage() {
-  const { user, isLoading, logout, updateUser, habits, isFirstLogin, accentColor, setAccentColor, theme, setTheme } = useApp();
+  const { user, isLoading, logout, updateUser, habits, accentColor, setAccentColor } = useApp();
+  const navigate = useNavigate();
+  const [notifications, setNotifications] = useState(user?.notifications ?? true);
+  const [streakAlerts, setStreakAlerts] = useState(() => localStorage.getItem('rhythm_streak_alerts') !== 'false');
+  const [editingName, setEditingName] = useState(false);
+  const [nameValue, setNameValue] = useState(user?.name || '');
+  const [showTutorial, setShowTutorial] = useState(false);
+  const [showSecurityModal, setShowSecurityModal] = useState(false);
+  const [confirmDeleteText, setConfirmDeleteText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [localAccentColor, setLocalAccentColor] = useState(accentColor);
+  const [isSavingColor, setIsSavingColor] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setNotifications(user.notifications);
+      setNameValue(user.name);
+    }
+  }, [user]);
 
   if (isLoading || !user) {
     return <SettingsPageSkeleton />;
   }
-  const navigate = useNavigate();
-  const [notifications, setNotifications] = useState(user?.notifications ?? true);
-  const [streakAlerts, setStreakAlerts] = useState(true);
-  const [editingName, setEditingName] = useState(false);
-  const [nameValue, setNameValue] = useState(user?.name || '');
-  const [showTutorial, setShowTutorial] = useState(false);
-  const [localAccentColor, setLocalAccentColor] = useState(accentColor);
-  const [isSavingColor, setIsSavingColor] = useState(false);
 
   const handleLogout = () => {
     logout();
     navigate('/');
   };
 
-  const handleSaveName = () => {
-    if (nameValue.trim()) {
-      updateUser({ name: nameValue.trim() });
+  const handleSaveName = async () => {
+    const trimmed = nameValue.trim();
+    if (!trimmed) {
+      toast.error('Display name cannot be empty.');
+      setNameValue(user.name);
+      setEditingName(false);
+      return;
     }
     setEditingName(false);
+    if (trimmed === user.name) return;
+    try {
+      await updateUser({ name: trimmed });
+      toast.success('Display name updated!');
+    } catch (err: any) {
+      setNameValue(user.name);
+      toast.error(err?.message || 'Failed to update display name.');
+    }
   };
 
-  const handleNotificationsToggle = () => {
-    const newVal = !notifications;
+  const handleNotificationsToggle = async () => {
+    const prevVal = notifications;
+    const newVal = !prevVal;
     setNotifications(newVal);
-    updateUser({ notifications: newVal });
-    if (newVal) toast.success("Push notifications enabled!");
-    else toast.info("Push notifications disabled.");
+    try {
+      await updateUser({ notifications: newVal });
+      if (newVal) toast.success('Push notifications enabled!');
+      else toast.info('Push notifications disabled.');
+    } catch (err: any) {
+      setNotifications(prevVal);
+      toast.error(err?.message || 'Failed to update notification preference.');
+    }
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        updateUser({ avatar: reader.result as string });
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Please upload a PNG, JPEG, WebP, or GIF image.');
+      return;
+    }
+    if (file.size > 500 * 1024) {
+      toast.error('Image must be smaller than 500 KB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      try {
+        await updateUser({ avatar: reader.result as string });
+        toast.success('Profile photo updated!');
+      } catch (err: any) {
+        toast.error(err?.message || 'Failed to upload profile photo.');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleDeleteAccount = async () => {
+    if (confirmDeleteText.trim().toUpperCase() !== 'DELETE') {
+      toast.error('Please type DELETE to confirm.');
+      return;
+    }
+    setDeletingAccount(true);
+    try {
+      await userApi.deleteAccount();
+      toast.success('Account deleted.');
+      logout();
+      navigate('/');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to delete account.');
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -257,6 +317,7 @@ export default function SettingsPage() {
           <Toggle enabled={streakAlerts} onChange={() => {
             const newVal = !streakAlerts;
             setStreakAlerts(newVal);
+            localStorage.setItem('rhythm_streak_alerts', String(newVal));
             if (newVal) toast.success("Streak alerts enabled!");
             else toast.info("Streak alerts disabled.");
           }} color="#f59e0b" />
@@ -282,6 +343,7 @@ export default function SettingsPage() {
         </SettingRow>
         <SettingRow icon={Mail} label="Support & Bug Reports" desc="supportrhythm@gmail.com" color="#06b6d4">
           <a
+            href="mailto:supportrhythm@gmail.com?subject=Habitry%20Support"
             className="text-xs px-3 py-1.5 rounded-lg text-cyan-300 transition-colors hover:text-cyan-200"
             style={{ background: 'rgba(6,182,212,0.15)', border: '1px solid rgba(6,182,212,0.25)' }}
           >
@@ -292,9 +354,15 @@ export default function SettingsPage() {
 
       {/* Account */}
       <Section title="Account">
-        <SettingRow icon={Shield} label="Privacy & Security" desc="Manage your data and account security" color="#7c3aed">
-          <ChevronRight size={16} className="text-white/30" />
-        </SettingRow>
+        <button
+          type="button"
+          onClick={() => { setConfirmDeleteText(''); setShowSecurityModal(true); }}
+          className="w-full text-left hover:bg-white/[0.02] transition-colors"
+        >
+          <SettingRow icon={Shield} label="Privacy & Security" desc="Manage your data and account security" color="#7c3aed">
+            <ChevronRight size={16} className="text-white/30" />
+          </SettingRow>
+        </button>
         <div className="px-5 py-4">
           <motion.button
             whileHover={{ scale: 1.01 }}
@@ -308,6 +376,59 @@ export default function SettingsPage() {
           </motion.button>
         </div>
       </Section>
+
+      {/* Privacy & Security Modal */}
+      <AnimatePresence>
+        {showSecurityModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              className="w-full max-w-md rounded-2xl p-6 space-y-5"
+              style={{ background: '#0f0f2a', border: '1px solid rgba(255,255,255,0.1)' }}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <Shield size={18} className="text-violet-400" />
+                  <h3 className="text-white font-semibold">Privacy &amp; Security</h3>
+                </div>
+                <button onClick={() => setShowSecurityModal(false)} className="p-1.5 rounded-lg hover:bg-white/10 text-white/50">
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="rounded-xl p-4 text-xs text-white/60 space-y-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                <p>Your password is salted and hashed with bcrypt, and API requests are authenticated with signed JWT tokens.</p>
+                <p>To reset your password, sign out and use <span className="text-white">Forgot password</span> on the sign-in screen.</p>
+              </div>
+              <div className="rounded-xl p-4 space-y-3" style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)' }}>
+                <p className="text-red-300 text-xs font-semibold flex items-center gap-1.5">
+                  <Trash2 size={14} /> Danger Zone — Delete Account
+                </p>
+                <p className="text-white/50 text-xs">
+                  Deactivates your account and hides all habits. Type <span className="text-white font-semibold">DELETE</span> below to confirm.
+                </p>
+                <input
+                  type="text"
+                  value={confirmDeleteText}
+                  onChange={e => setConfirmDeleteText(e.target.value)}
+                  placeholder="Type DELETE to confirm"
+                  className="w-full px-3 py-2 rounded-lg text-white text-xs outline-none"
+                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(239,68,68,0.3)' }}
+                />
+                <button
+                  type="button"
+                  disabled={deletingAccount || confirmDeleteText.trim().toUpperCase() !== 'DELETE'}
+                  onClick={handleDeleteAccount}
+                  className="w-full py-2.5 rounded-xl text-xs font-semibold text-white bg-red-600 hover:bg-red-500 disabled:opacity-40 transition-colors"
+                >
+                  {deletingAccount ? 'Deleting Account…' : 'Delete My Account'}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -4,8 +4,10 @@ import re
 from typing import Dict
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from jinja2 import Template
+from jinja2 import Environment, select_autoescape
 from dotenv import load_dotenv
+
+_jinja_env = Environment(autoescape=select_autoescape(["html", "xml"]))
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
@@ -377,7 +379,7 @@ def send_password_reset_email(user_email: str, user_name: str, reset_token: str,
         app_base_url = os.getenv("FRONTEND_URL", "https://habitry-app.vercel.app")
     try:
         reset_link = f"{app_base_url}/reset-password?token={reset_token}"
-        template = Template(PASSWORD_RESET_TEMPLATE)
+        template = _jinja_env.from_string(PASSWORD_RESET_TEMPLATE)
         html_content = template.render(name=user_name, reset_link=reset_link)
         return send_email(user_email, "Reset Your Habitry Password", html_content)
     except Exception as e:
@@ -389,7 +391,7 @@ def send_weekly_digest_email(user_email: str, user_name: str, stats: Dict, app_b
     if app_base_url is None:
         app_base_url = os.getenv("FRONTEND_URL", "https://habitry-app.vercel.app")
     try:
-        template = Template(WEEKLY_DIGEST_TEMPLATE)
+        template = _jinja_env.from_string(WEEKLY_DIGEST_TEMPLATE)
         html_content = template.render(
             name=user_name,
             completed_this_week=stats.get('completed_this_week', 0),

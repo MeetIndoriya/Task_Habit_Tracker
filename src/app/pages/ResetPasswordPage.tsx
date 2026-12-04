@@ -24,12 +24,24 @@ export default function ResetPasswordPage() {
     }
   }, [token]);
 
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(() => {
+      navigate('/login');
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [success, navigate]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (!newPassword || newPassword.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (!newPassword || newPassword.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (!/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      setError('Password must contain uppercase, lowercase, and at least one digit.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -42,9 +54,6 @@ export default function ResetPasswordPage() {
       const response = await authApi.resetPassword(token!, newPassword);
       if (response.success) {
         setSuccess(true);
-        setTimeout(() => {
-          navigate('/login');
-        }, 2000);
       }
     } catch (err: any) {
       setError(err.message || 'Failed to reset password. The link may have expired.');
@@ -261,7 +270,7 @@ export default function ResetPasswordPage() {
         </motion.div>
 
         <p className="text-center text-white/20 text-xs mt-6">
-          Your data is securely stored in a SQL Server database
+          Your data is encrypted and securely stored in PostgreSQL
         </p>
       </div>
     </div>

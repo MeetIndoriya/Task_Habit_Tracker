@@ -3,9 +3,14 @@ reminder_service.py
 Background task for habit reminders and streak-loss detection (PostgreSQL version).
 """
 import asyncio
+import logging
 from datetime import datetime, timedelta
 from database import query, query_one, execute
+from schedule_utils import parse_schedule_days, is_date_scheduled
 from typing import Optional
+
+logger = logging.getLogger("habitry.reminders")
+_db_error_logged = False
 
 
 async def check_and_create_reminders():
@@ -14,14 +19,16 @@ async def check_and_create_reminders():
         try:
             await process_daily_reminders()
         except Exception as e:
-            print(f"Error in reminder checker: {e}")
+            logger.error(f"Error in reminder checker: {e}")
         await asyncio.sleep(300)
 
 
 async def process_daily_reminders():
     """Checks all users' habits and creates reminder/streak-loss notifications."""
+    global _db_error_logged
     try:
         users = query('SELECT "UserID", "Email", "Name", "Notifications" FROM "Users" WHERE "IsActive" = TRUE')
+        _db_error_logged = False
         if not users:
             return
 
@@ -50,32 +57,19 @@ async def process_daily_reminders():
                 habit_id = habit.get("HabitID")
                 habit_name = habit.get("Name", "Habit")
                 schedule_type = habit.get("ScheduleType", "daily")
-                schedule_days_str = habit.get("ScheduleDays", "")
-
-                schedule_days = []
-                if schedule_days_str and schedule_type == "weekly":
-                    try:
-                        schedule_days = [int(d) for d in str(schedule_days_str).split(",") if d.strip()]
-                    except:
-                        pass
-
-                def is_scheduled(check_date):
-                    if schedule_type == "daily":
-                        return True
-                    if schedule_type == "weekly":
-                        js_day = (check_date.weekday() + 1) % 7
-                        return js_day in schedule_days
-                    return True
+                schedule_days = parse_schedule_days(habit.get("ScheduleDays"))
 
                 completed_dates_str = habit.get("CompletedDates", "")
                 completed_today = False
                 completed_yesterday = False
+                parsed_dates = []
 
                 if completed_dates_str:
                     dates = [d.strip() for d in completed_dates_str.split(",") if d.strip()]
                     for d_str in dates:
                         try:
                             d_date = datetime.strptime(d_str, "%Y-%m-%d").date()
+                            parsed_dates.append(d_date)
                             if d_date == today:
                                 completed_today = True
                             if d_date == yesterday:
@@ -84,19 +78,15 @@ async def process_daily_reminders():
                             pass
 
                 # 1. Streak loss detection
-                if user_notifications_enabled and is_scheduled(yesterday) and not completed_yesterday:
+                if user_notifications_enabled and is_date_scheduled(yesterday, schedule_type, schedule_days) and not completed_yesterday:
                     was_on_streak = False
-                    if completed_dates_str:
-                        sorted_dates = sorted(
-                            [datetime.strptime(d.strip(), "%Y-%m-%d").date()
-                             for d in completed_dates_str.split(",") if d.strip()],
-                            reverse=True
-                        )
+                    if parsed_dates:
+                        sorted_dates = sorted(parsed_dates, reverse=True)
                         last_completion = next((d for d in sorted_dates if d < yesterday), None)
                         if last_completion:
                             prev_scheduled = yesterday - timedelta(days=1)
                             while prev_scheduled >= last_completion:
-                                if is_scheduled(prev_scheduled):
+                                if is_date_scheduled(prev_scheduled, schedule_type, schedule_days):
                                     if prev_scheduled == last_completion:
                                         was_on_streak = True
                                         break
@@ -119,7 +109,9 @@ async def process_daily_reminders():
                         print(f"Error checking reminder time for habit {habit_id}: {e}")
 
     except Exception as e:
-        print(f"Error processing daily reminders: {e}")
+        if not _db_error_logged:
+            logger.warning(f"Error processing daily reminders: {e}")
+            _db_error_logged = True
 
 
 def create_reminder_notification(user_id, habit_id, habit_name, user_name) -> bool:

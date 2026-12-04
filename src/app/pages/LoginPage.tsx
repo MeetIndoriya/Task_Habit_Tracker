@@ -53,9 +53,11 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
 
   const validate = (): string | null => {
     if (!email.trim())        return 'Please enter your email address.';
-    if (password.length < 8)  return 'Password must be at least 8 characters.';
+    if (!password)            return 'Please enter your password.';
     if (mode === 'signup') {
       if (!name.trim()) return 'Please enter your full name.';
+      if (password.length < 8)      return 'Password must be at least 8 characters.';
+      if (new TextEncoder().encode(password).length > 72) return 'Password must be at most 72 bytes.';
       if (!/[A-Z]/.test(password)) return 'Password must contain at least one uppercase letter.';
       if (!/[a-z]/.test(password)) return 'Password must contain at least one lowercase letter.';
       if (!/[0-9]/.test(password)) return 'Password must contain at least one digit.';
@@ -109,6 +111,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
     setForgotEmail('');
     setForgotError('');
     setNewPassword('');
+    setConfirmPassword('');
     if (resetToken) {
       navigate('/login'); // clear token from URL
     }
@@ -117,8 +120,12 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
   const handleResetPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setForgotError('');
-    if (newPassword.length < 6) {
-      setForgotError('Password must be at least 6 characters.');
+    if (newPassword.length < 8) {
+      setForgotError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (!/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      setForgotError('Password must include uppercase, lowercase, and a digit.');
       return;
     }
     setResetLoading(true);
@@ -244,7 +251,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
                     onChange={e => { setPassword(e.target.value); setLocalError(''); }}
                     className="w-full pl-10 pr-10 py-3 rounded-xl text-white text-sm placeholder:text-white/25 outline-none transition-all input-interactive"
                     style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}
-                    minLength={6}
+                    minLength={mode === 'signup' ? 8 : 1}
                     required
                     autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                     aria-required="true"
@@ -324,7 +331,7 @@ export default function LoginPage({ initialMode = 'signin' }: { initialMode?: 's
         </motion.div>
 
         <p className="text-center text-white/20 text-xs mt-6">
-          Your data is securely stored in a SQL Server database
+          Your data is encrypted and securely stored in PostgreSQL
         </p>
       </div>
 
