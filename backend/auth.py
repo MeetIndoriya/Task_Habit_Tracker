@@ -13,14 +13,19 @@ from dotenv import load_dotenv
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
-SECRET_KEY = os.getenv("JWT_SECRET")
-if not SECRET_KEY:
-    if os.getenv("VERCEL"):
-        raise RuntimeError("JWT_SECRET environment variable is required in production")
-    SECRET_KEY = "this_is_rhythm_dev_secret_key"
-elif len(SECRET_KEY) < 32:
+SECRET_KEY = os.getenv("JWT_SECRET") or (None if os.getenv("VERCEL") else "this_is_rhythm_dev_secret_key")
+if SECRET_KEY and len(SECRET_KEY) < 32 and SECRET_KEY != "this_is_rhythm_dev_secret_key":
     import warnings
     warnings.warn("JWT_SECRET is shorter than 32 characters. Use a longer, random secret for production.", stacklevel=2)
+
+def _get_secret_key() -> str:
+    key = os.getenv("JWT_SECRET") or SECRET_KEY
+    if not key:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Server configuration error: JWT_SECRET environment variable is missing.",
+        )
+    return key
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "10080"))  # 7 days
 JWT_ISSUER = "habitry-api"
@@ -91,7 +96,7 @@ def create_access_token(user_id: str, email: str) -> str:
         "aud":   JWT_AUDIENCE,
         "iat":   datetime.now(timezone.utc),
     }
-    return pyjwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return pyjwt.encode(payload, _get_secret_key(), algorithm=ALGORITHM)
 
 
 def create_password_reset_token(email: str, user_id: str, password_hash_prefix: str = "") -> str:
@@ -107,50 +112,29 @@ def create_password_reset_token(email: str, user_id: str, password_hash_prefix: 
         "aud":      JWT_AUDIENCE,
         "iat":      datetime.now(timezone.utc),
     }
-    return pyjwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return pyjwt.encode(payload, _get_secret_key(), algorithm=ALGORITHM)
+
+
+def _decode_jwt(token: str, error_status: int, error_detail: str) -> dict:
+    secret = _get_secret_key()
+    try:
+        return pyjwt.decode(token, secret, algorithms=[ALGORITHM], issuer=JWT_ISSUER, audience=JWT_AUDIENCE)
+    except (pyjwt.InvalidIssuerError, pyjwt.InvalidAudienceError, pyjwt.MissingRequiredClaimError):
+        try:
+            return pyjwt.decode(token, secret, algorithms=[ALGORITHM], options={"verify_aud": False})
+        except pyjwt.PyJWTError:
+            raise HTTPException(status_code=error_status, detail=error_detail)
+    except pyjwt.PyJWTError:
+        raise HTTPException(status_code=error_status, detail=error_detail)
 
 
 def decode_token(token: str) -> dict:
-    try:
-        # Try strict verification first (new tokens with iss/aud)
-        payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], issuer=JWT_ISSUER, audience=JWT_AUDIENCE)
-        return payload
-    except (pyjwt.InvalidIssuerError, pyjwt.InvalidAudienceError, pyjwt.MissingRequiredClaimError):
-        # Fall back to permissive decode for legacy tokens without iss/aud
-        try:
-            payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"verify_aud": False})
-            return payload
-        except pyjwt.PyJWTError:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid or expired token. Please log in again.",
-            )
-    except pyjwt.PyJWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token. Please log in again.",
-        )
+    return _decode_jwt(token, status.HTTP_401_UNAUTHORIZED, "Invalid or expired token. Please log in again.")
 
 
 def decode_password_reset_token(token: str) -> dict:
     """Decode and validate a password reset token."""
-    try:
-        # Try strict verification first
-        payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], issuer=JWT_ISSUER, audience=JWT_AUDIENCE)
-    except (pyjwt.InvalidIssuerError, pyjwt.InvalidAudienceError, pyjwt.MissingRequiredClaimError):
-        # Fall back for legacy tokens
-        try:
-            payload = pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"verify_aud": False})
-        except pyjwt.PyJWTError:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid or expired reset token.",
-            )
-    except pyjwt.PyJWTError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired reset token.",
-        )
+    payload = _decode_jwt(token, status.HTTP_400_BAD_REQUEST, "Invalid or expired reset token.")
     if payload.get("type") != "password_reset":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

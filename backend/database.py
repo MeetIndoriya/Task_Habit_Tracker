@@ -36,9 +36,11 @@ def _get_pool():
         url = up.urlparse(db_url)
         
         # ThreadedConnectionPool is thread-safe (SimpleConnectionPool is NOT).
-        # Pool size 2-25 supports higher concurrency for 100+ users.
+        # Keep serverless pool bounds conservative to avoid exhausting Supabase pooler slots.
+        min_conn = 1 if os.getenv("VERCEL") else 2
+        max_conn = 5 if os.getenv("VERCEL") else 25
         _pool = psycopg2.pool.ThreadedConnectionPool(
-            2, 25,
+            min_conn, max_conn,
             user=url.username,
             password=up.unquote(url.password) if url.password else None,
             host=url.hostname,

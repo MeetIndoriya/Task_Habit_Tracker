@@ -17,6 +17,7 @@ env_path = backend_path / '.env'
 if env_path.exists():
     load_dotenv(env_path)
 
+import psycopg2
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -38,7 +39,13 @@ app = FastAPI(
 )
 
 # Configure CORS
-origins = os.getenv("CORS_ORIGINS", "https://habitry-app.vercel.app,https://task-habit-tracker-4qvpjwtxl-meetindoriyas-projects.vercel.app,http://localhost:5173,http://localhost:3000").split(",")
+origins = os.getenv(
+    "CORS_ORIGINS",
+    "https://habitry-app.vercel.app,https://task-habit-tracker-two.vercel.app,https://task-habit-tracker-three.vercel.app,http://localhost:5173,http://localhost:3000"
+).split(",")
+vercel_url = os.getenv("VERCEL_URL")
+if vercel_url:
+    origins.append(f"https://{vercel_url}")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in origins],
@@ -73,6 +80,8 @@ async def health():
     return {
         "status": "ok" if db_ok else "degraded",
         "database": "connected" if db_ok else "unreachable",
+        "database_url": "configured" if os.getenv("DATABASE_URL") else "missing",
+        "jwt_secret": "configured" if (os.getenv("JWT_SECRET") or not os.getenv("VERCEL")) else "missing",
         "version": "1.0.0",
     }
 
@@ -88,6 +97,18 @@ logger = logging.getLogger("habitry")
 
 @app.exception_handler(Exception)
 async def global_handler(request: Request, exc: Exception):
+    if isinstance(exc, psycopg2.OperationalError):
+        logger.error(f"Database unreachable on {request.method} {request.url.path}: {exc}")
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Database is currently unreachable. Please check DATABASE_URL in Vercel environment variables."},
+        )
+    if isinstance(exc, RuntimeError) and "DATABASE_URL" in str(exc):
+        logger.error(f"Missing DATABASE_URL on {request.method} {request.url.path}")
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Server configuration error: DATABASE_URL environment variable is missing."},
+        )
     logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
     return JSONResponse(
         status_code=500,
